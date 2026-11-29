@@ -581,7 +581,11 @@ internal static class TomlCodes
 
     internal static EscapeSequenceResult TryParseEscapeSequence(ref Utf8SequenceReader sequenceReader, ArrayPoolBufferWriter<byte> bufferWriter, bool multiLine, bool supportsEscapeSequenceE, bool supportsEscapeSequenceX, bool throwError)
     {
-        if (!sequenceReader.TryPeek(out var ch)) ExceptionHelper.ThrowEndOfFileReached();
+        if (!sequenceReader.TryPeek(out var ch))
+        {
+            if (throwError) ExceptionHelper.ThrowEndOfFileReached();
+            return EscapeSequenceResult.Failure;
+        }
 
         if (IsEscapeSequence(ch))
         {

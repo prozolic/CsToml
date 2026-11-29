@@ -428,6 +428,13 @@ value3 = 3
     }
 
     [Test]
+    public void TrailingBackslashKeyTest()
+    {
+        document.RootNode["int\\"].HasValue.ShouldBeFalse();
+        document.RootNode["int\\"u8].HasValue.ShouldBeFalse();
+    }
+
+    [Test]
     public void TableTest()
     {
         var value = document.RootNode["Table"u8]["value"u8];
