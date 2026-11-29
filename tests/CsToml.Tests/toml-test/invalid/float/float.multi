@@ -37,6 +37,9 @@ exp-double-us = 1e__23
 exp-trailing-us-01 = 1_e2
 exp-trailing-us-02 = 1.2_e2
 
+exp-double-sign-01 = 1e++23
+exp-double-sign-02 = 1e--23
+
 inf-incomplete-01 = in
 inf-incomplete-02 = +in
 inf-incomplete-03 = -in
@@ -47,3 +50,9 @@ nan-incomplete-03 = -na
 
 nan_underscore = na_n
 inf_underscore = in_f
+
+# U+0660 ARABIC-INDIC DIGIT ZERO; accepted by e.g. Python's int('1٠')
+arabic-zero-01 = 1.٠
+arabic-zero-02 = ٠
+arabic-zero-03 = 1e٠
+arabic-zero-04 = +٠
