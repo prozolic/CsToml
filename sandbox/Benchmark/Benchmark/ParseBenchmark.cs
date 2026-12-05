@@ -6,6 +6,7 @@ using System.Globalization;
 using System.Text;
 using Tommy;
 using Tomlyn;
+using RSteinToml = RStein.TOML;
 
 #pragma warning disable CS8618
 
@@ -64,6 +65,13 @@ public class DefaultParseBenchmark
         var table = TomlSerializer.Deserialize<Tomlyn.Model.TomlTable>(tomlUtf16Text)!;
         return table;
     }
+
+    [BenchmarkCategory("Benchmark"), Benchmark]
+    public RSteinToml.TomlTable RStein_Parse()
+    {
+        var table = RSteinToml.TomlSerializer.Deserialize(tomlUtf16Text);
+        return table;
+    }
 }
 
 public class BoolOnlyParseBenchmark
@@ -113,6 +121,13 @@ public class BoolOnlyParseBenchmark
     public Tomlyn.Model.TomlTable Tomlyn()
     {
         var table = TomlSerializer.Deserialize<Tomlyn.Model.TomlTable>(tomlUtf16Text)!;
+        return table;
+    }
+
+    [BenchmarkCategory("Benchmark"), Benchmark]
+    public RSteinToml.TomlTable RStein()
+    {
+        var table = RSteinToml.TomlSerializer.Deserialize(tomlUtf16Text);
         return table;
     }
 }
@@ -165,6 +180,13 @@ public class StringOnlyParseBenchmark
     {
         var document = TomlSerializer.Deserialize<Tomlyn.Model.TomlTable>(tomlUtf16Text)!;
         return document;
+    }
+
+    [BenchmarkCategory("Benchmark"), Benchmark]
+    public RSteinToml.TomlTable RStein()
+    {
+        var table = RSteinToml.TomlSerializer.Deserialize(tomlUtf16Text);
+        return table;
     }
 }
 
@@ -234,6 +256,13 @@ public class IntOnlyParseBenchmark
         var table = TomlSerializer.Deserialize<Tomlyn.Model.TomlTable>(tomlUtf16Text)!;
         return table;
     }
+
+    [BenchmarkCategory("Benchmark"), Benchmark]
+    public RSteinToml.TomlTable RStein()
+    {
+        var table = RSteinToml.TomlSerializer.Deserialize(tomlUtf16Text);
+        return table;
+    }
 }
 
 public class FloatOnlyParseBenchmark
@@ -300,6 +329,13 @@ public class FloatOnlyParseBenchmark
         var table = TomlSerializer.Deserialize<Tomlyn.Model.TomlTable>(tomlUtf16Text)!;
         return table;
     }
+
+    [BenchmarkCategory("Benchmark"), Benchmark]
+    public RSteinToml.TomlTable RStein()
+    {
+        var table = RSteinToml.TomlSerializer.Deserialize(tomlUtf16Text);
+        return table;
+    }
 }
 
 public class OffsetDateTimeOnlyParseBenchmark
@@ -354,6 +390,13 @@ public class OffsetDateTimeOnlyParseBenchmark
         var table = TomlSerializer.Deserialize<Tomlyn.Model.TomlTable>(tomlUtf16Text)!;
         return table;
     }
+
+    [BenchmarkCategory("Benchmark"), Benchmark]
+    public RSteinToml.TomlTable RStein()
+    {
+        var table = RSteinToml.TomlSerializer.Deserialize(tomlUtf16Text);
+        return table;
+    }
 }
 
 public class LocalDateTimeOnlyParseBenchmark
@@ -403,6 +446,13 @@ public class LocalDateTimeOnlyParseBenchmark
     public Tomlyn.Model.TomlTable Tomlyn()
     {
         var table = TomlSerializer.Deserialize<Tomlyn.Model.TomlTable>(tomlUtf16Text)!;
+        return table;
+    }
+
+    [BenchmarkCategory("Benchmark"), Benchmark]
+    public RSteinToml.TomlTable RStein()
+    {
+        var table = RSteinToml.TomlSerializer.Deserialize(tomlUtf16Text);
         return table;
     }
 }
@@ -456,6 +506,13 @@ public class LocalDateOnlyParseBenchmark
         var table = TomlSerializer.Deserialize<Tomlyn.Model.TomlTable>(tomlUtf16Text)!;
         return table;
     }
+
+    [BenchmarkCategory("Benchmark"), Benchmark]
+    public RSteinToml.TomlTable RStein()
+    {
+        var table = RSteinToml.TomlSerializer.Deserialize(tomlUtf16Text);
+        return table;
+    }
 }
 
 public class LocalTimeOnlyParseBenchmark
@@ -505,6 +562,13 @@ public class LocalTimeOnlyParseBenchmark
     public Tomlyn.Model.TomlTable Tomlyn()
     {
         var table = TomlSerializer.Deserialize<Tomlyn.Model.TomlTable>(tomlUtf16Text)!;
+        return table;
+    }
+
+    [BenchmarkCategory("Benchmark"), Benchmark]
+    public RSteinToml.TomlTable RStein()
+    {
+        var table = RSteinToml.TomlSerializer.Deserialize(tomlUtf16Text);
         return table;
     }
 }
@@ -559,6 +623,13 @@ public class ArrayOnlyParseBenchmark
     public Tomlyn.Model.TomlTable Tomlyn()
     {
         var table = TomlSerializer.Deserialize<Tomlyn.Model.TomlTable>(tomlUtf16Text)!;
+        return table;
+    }
+
+    [BenchmarkCategory("Benchmark"), Benchmark]
+    public RSteinToml.TomlTable RStein()
+    {
+        var table = RSteinToml.TomlSerializer.Deserialize(tomlUtf16Text);
         return table;
     }
 }
@@ -617,6 +688,13 @@ public class TableOnlyParseBenchmark
         var table = TomlSerializer.Deserialize<Tomlyn.Model.TomlTable>(tomlUtf16Text)!;
         return table;
     }
+
+    [BenchmarkCategory("Benchmark"), Benchmark]
+    public RSteinToml.TomlTable RStein()
+    {
+        var table = RSteinToml.TomlSerializer.Deserialize(tomlUtf16Text);
+        return table;
+    }
 }
 
 public class InlineTableOnlyParseBenchmark
@@ -670,6 +748,13 @@ public class InlineTableOnlyParseBenchmark
         var table = TomlSerializer.Deserialize<Tomlyn.Model.TomlTable>(tomlUtf16Text)!;
         return table;
     }
+
+    [BenchmarkCategory("Benchmark"), Benchmark]
+    public RSteinToml.TomlTable RStein()
+    {
+        var table = RSteinToml.TomlSerializer.Deserialize(tomlUtf16Text);
+        return table;
+    }
 }
 
 public class ArrayOfTableOnlyParseBenchmark
@@ -720,6 +805,13 @@ public class ArrayOfTableOnlyParseBenchmark
     public Tomlyn.Model.TomlTable Tomlyn()
     {
         var table = TomlSerializer.Deserialize<Tomlyn.Model.TomlTable>(tomlUtf16Text)!;
+        return table;
+    }
+
+    [BenchmarkCategory("Benchmark"), Benchmark]
+    public RSteinToml.TomlTable RStein()
+    {
+        var table = RSteinToml.TomlSerializer.Deserialize(tomlUtf16Text);
         return table;
     }
 }
