@@ -39,7 +39,7 @@ public class ReaderEdgeCaseTest
 
     private static void ShouldBeInteger(TomlDocumentNode node, long expected)
     {
-        node.GetTomlValue().ShouldBeAssignableTo<TomlInteger>();
+        node.Value.ShouldBeAssignableTo<TomlInteger>();
         node.GetInt64().ShouldBe(expected);
     }
 
@@ -615,7 +615,7 @@ public class ReaderEdgeCaseTest
     {
         Parse(toml, document =>
         {
-            document.RootNode["x"u8].GetTomlValue().ToString().ShouldBe(expected);
+            document.RootNode["x"u8].ToString().ShouldBe(expected);
         });
     }
 
@@ -624,7 +624,7 @@ public class ReaderEdgeCaseTest
     {
         Parse("x = []\n", document =>
         {
-            var array = document.RootNode["x"u8].GetTomlValue();
+            var array = document.RootNode["x"u8].Value;
 
             Span<char> destination = stackalloc char[2];
             array.TryFormat(destination, out var charsWritten).ShouldBeTrue();
@@ -677,6 +677,14 @@ public class ReaderEdgeCaseTest
             Encoding.UTF8.GetBytes("x = " + delimiter + "\r"),
             Encoding.UTF8.GetBytes("abc" + delimiter + "\n"));
         Should.Throw<CsTomlSerializeException>(() => CsTomlSerializer.Deserialize<TomlDocument>(bareCr));
+    }
+
+    [Test]
+    [Arguments("'' = 1\n\"\" = 2\n")]
+    [Arguments("[[x]]\n'a' = 1\n[[x]]\n'a' = 1\n'a' = 2\n")]
+    public void DuplicateKey_Throws(string toml)
+    {
+        ShouldFail(toml);
     }
 
     [Test]

@@ -7,7 +7,7 @@ namespace CsToml.Values;
 
 internal static class TomlDottedKeyHelper
 {
-    public static TomlDottedKey ParseBareKey(ReadOnlySpan<byte> utf8String, bool skipValidation)
+    public static TomlWriterKey ParseBareKey(ReadOnlySpan<byte> utf8String, bool skipValidation)
     {
         if (utf8String.Length == 0)
             ExceptionHelper.ThrowBareKeyIsEmpty();
@@ -15,10 +15,10 @@ internal static class TomlDottedKeyHelper
         if (!skipValidation && !Utf8.IsValid(utf8String))
             ExceptionHelper.ThrowInvalidCodePoints();
 
-        return new TomlUnquotedDottedKey(utf8String);
+        return new TomlWriterKey(utf8String.ToArray(), TomlStringType.Unquoted);
     }
 
-    public static TomlDottedKey ParseBareKey(byte[] utf8String, bool skipValidation)
+    public static TomlWriterKey ParseBareKey(byte[] utf8String, bool skipValidation)
     {
         if (utf8String.Length == 0)
             ExceptionHelper.ThrowBareKeyIsEmpty();
@@ -26,44 +26,20 @@ internal static class TomlDottedKeyHelper
         if (!skipValidation && !Utf8.IsValid(utf8String))
             ExceptionHelper.ThrowInvalidCodePoints();
 
-        return new TomlUnquotedDottedKey(utf8String);
+        return new TomlWriterKey(utf8String, TomlStringType.Unquoted);
     }
 
-    public static TomlDottedKey ParseKey(ReadOnlySpan<byte> utf8String, bool supportsEscapeSequenceE, bool supportsEscapeSequenceX)
+    public static TomlWriterKey ParseKey(ReadOnlySpan<byte> utf8String, bool supportsEscapeSequenceE, bool supportsEscapeSequenceX)
     {
-        var keyType = TomlDottedKeyHelper.GetTomlKeyType(utf8String, supportsEscapeSequenceE, supportsEscapeSequenceX);
-        switch (keyType)
-        {
-            case TomlStringType.Unquoted:
-                return new TomlUnquotedDottedKey(utf8String);
-            case TomlStringType.Basic:
-                return new TomlBasicDottedKey(utf8String);
-            case TomlStringType.Literal:
-                return new TomlLiteralDottedKey(utf8String);
-            default:
-                return new TomlLiteralDottedKey(utf8String);
-        }
+        var keyType = GetTomlKeyType(utf8String, supportsEscapeSequenceE, supportsEscapeSequenceX);
+        return new TomlWriterKey(utf8String.ToArray(), keyType);
     }
 
-    public static TomlDottedKey ParseKey(ReadOnlySpan<char> utf16String, bool supportsEscapeSequenceE, bool supportsEscapeSequenceX)
+    public static TomlWriterKey ParseKeyForPrimitive<T>(T value, CsTomlSerializerOptions options)
     {
-        var writer = RecycleArrayPoolBufferWriter<byte>.Rent();
-        try
-        {
-            Utf8Helper.FromUtf16(writer, utf16String);
-            return ParseKey(writer.WrittenSpan, supportsEscapeSequenceE, supportsEscapeSequenceX);
-        }
-        finally
-        {
-            RecycleArrayPoolBufferWriter<byte>.Return(writer);
-        }
-    }
-
-    public static TomlDottedKey ParseKeyForPrimitive<T>(T value, CsTomlSerializerOptions options)
-    {
-        InlineArray4<TomlDottedKey> initialKeys = default;
-        ref InlineArray4<TomlDottedKey> initialKeysRef = ref Unsafe.AsRef(in initialKeys);
-        TempList<TomlDottedKey> keyList = new(initialKeysRef);
+        InlineArray4<TomlWriterKey> initialKeys = default;
+        ref InlineArray4<TomlWriterKey> initialKeysRef = ref Unsafe.AsRef(in initialKeys);
+        TempList<TomlWriterKey> keyList = new(initialKeysRef);
 
         InlineArray4<(TomlValueState state, int dottedKeyIndex)> initialStates = default;
         ref InlineArray4<(TomlValueState state, int dottedKeyIndex)> initialStatesRef = ref Unsafe.AsRef(in initialStates);
@@ -73,13 +49,30 @@ internal static class TomlDottedKeyHelper
         try
         {
             documentWriter.WriteKeyForPrimitive(value);
-            return new TomlUnquotedDottedKey(documentWriter.WrittenSpan);
+            return new TomlWriterKey(documentWriter.WrittenSpan.ToArray(), TomlStringType.Unquoted);
         }
         finally
         {
             documentWriter.Dispose();
         }
     }
+
+    public static void WriteKey(ref Utf8TomlDocumentWriter writer, ReadOnlySpan<byte> key, TomlStringType kind)
+    {
+        switch (kind)
+        {
+            case TomlStringType.Unquoted:
+                writer.WriteBytes(key);
+                break;
+            case TomlStringType.Basic:
+                TomlBasicString.ToTomlBasicString(ref writer, key);
+                break;
+            default:
+                TomlLiteralString.ToTomlLiteralString(ref writer, key);
+                break;
+        }
+    }
+
     public static TomlStringType GetTomlKeyType(ReadOnlySpan<byte> utf8String, bool supportsEscapeSequenceE, bool supportsEscapeSequenceX)
     {
         if (!Utf8.IsValid(utf8String))

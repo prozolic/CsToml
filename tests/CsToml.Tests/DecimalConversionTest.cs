@@ -159,6 +159,15 @@ public class DecimalConversionTest
         RoundTrip(value).ShouldBe(value);
     }
 
+    [Test]
+    public void DictionaryKey()
+    {
+        TomlValueFormatterResolver.Register<Dictionary<decimal, string>, DictionaryFormatter<decimal, string>>();
+        var dictionary = CsTomlSerializer.Deserialize<Dictionary<decimal, string>>("1 = \"one\"\n'2.5' = \"two and a half\"\n\"-3\" = \"minus three\"\n"u8);
+
+        dictionary.ShouldBe(new Dictionary<decimal, string> { [1m] = "one", [2.5m] = "two and a half", [-3m] = "minus three" });
+    }
+
     private static decimal RoundTrip(decimal value)
     {
         // The dictionary only carries the value. Registering its formatter keeps this test about decimal

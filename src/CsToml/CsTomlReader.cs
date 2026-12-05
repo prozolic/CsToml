@@ -226,7 +226,7 @@ internal ref struct CsTomlReader
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal ReadKeyResult ReadKey(bool first, TomlTable? mirrorTable, out TomlDottedKey? key)
+    internal ReadKeyResult ReadKey(bool first, TomlTable? mirrorTable, out TomlDottedKey key)
     {
         if (spec.AllowUnicodeInBareKeys)
         {
@@ -238,9 +238,9 @@ internal ref struct CsTomlReader
         }
     }
 
-    internal ReadKeyResult ReadKeyToAllowUnicode(bool first, TomlTable? mirrorTable, out TomlDottedKey? key)
+    internal ReadKeyResult ReadKeyToAllowUnicode(bool first, TomlTable? mirrorTable, out TomlDottedKey key)
     {
-        key = null;
+        key = default;
 
         SkipWhiteSpace();
 
@@ -248,11 +248,11 @@ internal ref struct CsTomlReader
         {
             if (TomlCodes.IsDoubleQuoted(ch))
             {
-                key = ReadDoubleQuoteSingleLineString<TomlBasicDottedKey>(mirrorTable);
+                key = ReadDoubleQuoteSingleLineString<TomlDottedKey, BasicKeyParser>(mirrorTable);
             }
             else if (TomlCodes.IsSingleQuoted(ch))
             {
-                key = ReadSingleQuoteSingleLineString<TomlLiteralDottedKey>(mirrorTable);
+                key = ReadSingleQuoteSingleLineString<TomlDottedKey, LiteralKeyParser>(mirrorTable);
             }
             else
             {
@@ -305,9 +305,9 @@ internal ref struct CsTomlReader
         return ReadKeyResult.Failed;
     }
 
-    internal ReadKeyResult ReadKeyToDisallowUnicode(bool first, TomlTable? mirrorTable, out TomlDottedKey? key)
+    internal ReadKeyResult ReadKeyToDisallowUnicode(bool first, TomlTable? mirrorTable, out TomlDottedKey key)
     {
-        key = null;
+        key = default;
 
         SkipWhiteSpace();
 
@@ -320,11 +320,11 @@ internal ref struct CsTomlReader
             }
             else if (TomlCodes.IsDoubleQuoted(ch))
             {
-                key = ReadDoubleQuoteSingleLineString<TomlBasicDottedKey>(mirrorTable);
+                key = ReadDoubleQuoteSingleLineString<TomlDottedKey, BasicKeyParser>(mirrorTable);
             }
             else if (TomlCodes.IsSingleQuoted(ch))
             {
-                key = ReadSingleQuoteSingleLineString<TomlLiteralDottedKey>(mirrorTable);
+                key = ReadSingleQuoteSingleLineString<TomlDottedKey, LiteralKeyParser>(mirrorTable);
             }
             else
             {
@@ -380,7 +380,7 @@ internal ref struct CsTomlReader
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal ReadKeyResult ReadTableHeaderKey(bool first, TomlTable? mirrorTable, out TomlDottedKey? key)
+    internal ReadKeyResult ReadTableHeaderKey(bool first, TomlTable? mirrorTable, out TomlDottedKey key)
     {
         if (spec.AllowUnicodeInBareKeys)
         {
@@ -392,9 +392,9 @@ internal ref struct CsTomlReader
         }
     }
 
-    internal ReadKeyResult ReadTableHeaderKeyToAllowUnicode(bool first, TomlTable? mirrorTable, out TomlDottedKey? key)
+    internal ReadKeyResult ReadTableHeaderKeyToAllowUnicode(bool first, TomlTable? mirrorTable, out TomlDottedKey key)
     {
-        key = null;
+        key = default;
 
         SkipWhiteSpace();
 
@@ -402,11 +402,11 @@ internal ref struct CsTomlReader
         {
             if (TomlCodes.IsDoubleQuoted(ch))
             {
-                key = ReadDoubleQuoteSingleLineString<TomlBasicDottedKey>(mirrorTable);
+                key = ReadDoubleQuoteSingleLineString<TomlDottedKey, BasicKeyParser>(mirrorTable);
             }
             else if (TomlCodes.IsSingleQuoted(ch))
             {
-                key = ReadSingleQuoteSingleLineString<TomlLiteralDottedKey>(mirrorTable);
+                key = ReadSingleQuoteSingleLineString<TomlDottedKey, LiteralKeyParser>(mirrorTable);
             }
             else
             {
@@ -459,9 +459,9 @@ internal ref struct CsTomlReader
         return ReadKeyResult.Failed;
     }
 
-    internal ReadKeyResult ReadTableHeaderKeyToDisallowUnicode(bool first, TomlTable? mirrorTable, out TomlDottedKey? key)
+    internal ReadKeyResult ReadTableHeaderKeyToDisallowUnicode(bool first, TomlTable? mirrorTable, out TomlDottedKey key)
     {
-        key = null;
+        key = default;
 
         SkipWhiteSpace();
 
@@ -474,11 +474,11 @@ internal ref struct CsTomlReader
             }
             else if (TomlCodes.IsDoubleQuoted(ch))
             {
-                key = ReadDoubleQuoteSingleLineString<TomlBasicDottedKey>(mirrorTable);
+                key = ReadDoubleQuoteSingleLineString<TomlDottedKey, BasicKeyParser>(mirrorTable);
             }
             else if (TomlCodes.IsSingleQuoted(ch))
             {
-                key = ReadSingleQuoteSingleLineString<TomlLiteralDottedKey>(mirrorTable);
+                key = ReadSingleQuoteSingleLineString<TomlDottedKey, LiteralKeyParser>(mirrorTable);
             }
             else
             {
@@ -533,7 +533,7 @@ internal ref struct CsTomlReader
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal ReadKeyResult ReadArrayOfTableHeaderKey(bool first, TomlTable? mirrorTable, out TomlDottedKey? key)
+    internal ReadKeyResult ReadArrayOfTableHeaderKey(bool first, TomlTable? mirrorTable, out TomlDottedKey key)
     {
         if (spec.AllowUnicodeInBareKeys)
         {
@@ -545,9 +545,9 @@ internal ref struct CsTomlReader
         }
     }
 
-    internal ReadKeyResult ReadArrayOfTableHeaderKeyToAllowUnicode(bool first, TomlTable? mirrorTable, out TomlDottedKey? key)
+    internal ReadKeyResult ReadArrayOfTableHeaderKeyToAllowUnicode(bool first, TomlTable? mirrorTable, out TomlDottedKey key)
     {
-        key = null;
+        key = default;
 
         SkipWhiteSpace();
 
@@ -555,11 +555,11 @@ internal ref struct CsTomlReader
         {
             if (TomlCodes.IsDoubleQuoted(ch))
             {
-                key = ReadDoubleQuoteSingleLineString<TomlBasicDottedKey>(mirrorTable);
+                key = ReadDoubleQuoteSingleLineString<TomlDottedKey, BasicKeyParser>(mirrorTable);
             }
             else if (TomlCodes.IsSingleQuoted(ch))
             {
-                key = ReadSingleQuoteSingleLineString<TomlLiteralDottedKey>(mirrorTable);
+                key = ReadSingleQuoteSingleLineString<TomlDottedKey, LiteralKeyParser>(mirrorTable);
             }
             else
             {
@@ -621,9 +621,9 @@ internal ref struct CsTomlReader
         return ReadKeyResult.Failed;
     }
 
-    internal ReadKeyResult ReadArrayOfTableKeyToDisallowUnicode(bool first, TomlTable? mirrorTable, out TomlDottedKey? key)
+    internal ReadKeyResult ReadArrayOfTableKeyToDisallowUnicode(bool first, TomlTable? mirrorTable, out TomlDottedKey key)
     {
-        key = null;
+        key = default;
 
         SkipWhiteSpace();
 
@@ -636,11 +636,11 @@ internal ref struct CsTomlReader
             }
             else if (TomlCodes.IsDoubleQuoted(ch))
             {
-                key = ReadDoubleQuoteSingleLineString<TomlBasicDottedKey>(mirrorTable);
+                key = ReadDoubleQuoteSingleLineString<TomlDottedKey, BasicKeyParser>(mirrorTable);
             }
             else if (TomlCodes.IsSingleQuoted(ch))
             {
-                key = ReadSingleQuoteSingleLineString<TomlLiteralDottedKey>(mirrorTable);
+                key = ReadSingleQuoteSingleLineString<TomlDottedKey, LiteralKeyParser>(mirrorTable);
             }
             else
             {
@@ -924,7 +924,7 @@ internal ref struct CsTomlReader
         {
             case 1:
             case 2:
-                return ReadDoubleQuoteSingleLineString<TomlBasicString>(null);
+                return ReadDoubleQuoteSingleLineString<TomlBasicString, TomlBasicString>(null);
             case 3:
             case 4:
             case 5:
@@ -943,8 +943,8 @@ internal ref struct CsTomlReader
         return ExceptionHelper.NotReturnThrow<TomlString>(ExceptionHelper.ThrowThreeOrMoreQuotationMarks);
     }
 
-    internal T ReadDoubleQuoteSingleLineString<T>(TomlTable? mirrorTable)
-        where T : TomlValue, ITomlStringParser<T>
+    internal T ReadDoubleQuoteSingleLineString<T, TParser>(TomlTable? mirrorTable)
+        where TParser : ITomlStringParser<T>
     {
         Advance(1); // "
 
@@ -964,7 +964,7 @@ internal ref struct CsTomlReader
 
                 Advance(index + 1);
 
-                return mirrorTable.GetKey<T>(value);
+                return TParser.Parse(value, mirrorTable);
                 //return T.Parse(value);
             }
             if (!TomlCodes.IsBackSlash(ch))
@@ -973,11 +973,11 @@ internal ref struct CsTomlReader
             }
         }
 
-        return ReadDoubleQuoteSingleLineStringSlow<T>(index, mirrorTable);
+        return ReadDoubleQuoteSingleLineStringSlow<T, TParser>(index, mirrorTable);
     }
 
-    private T ReadDoubleQuoteSingleLineStringSlow<T>(int index, TomlTable? mirrorTable)
-        where T : TomlValue, ITomlStringParser<T>
+    private T ReadDoubleQuoteSingleLineStringSlow<T, TParser>(int index, TomlTable? mirrorTable)
+        where TParser : ITomlStringParser<T>
     {
         // Escape sequence or segment boundary
         // accumulate into a buffer writer, bulk-copying each clean run up to the next stop byte.
@@ -1029,7 +1029,7 @@ internal ref struct CsTomlReader
             if (!Utf8.IsValid(bufferWriter.WrittenSpan))
                 ExceptionHelper.ThrowInvalidCodePoints();
 
-            return mirrorTable.GetKey<T>(bufferWriter.WrittenSpan);
+            return TParser.Parse(bufferWriter.WrittenSpan, mirrorTable);
         }
         finally
         {
@@ -1199,7 +1199,7 @@ internal ref struct CsTomlReader
         {
             case 1:
             case 2:
-                return ReadSingleQuoteSingleLineString<TomlLiteralString>(null);
+                return ReadSingleQuoteSingleLineString<TomlLiteralString, TomlLiteralString>(null);
             case 3:
             case 4:
             case 5:
@@ -1218,8 +1218,8 @@ internal ref struct CsTomlReader
         return ExceptionHelper.NotReturnThrow<TomlString>(ExceptionHelper.ThrowConsecutiveSingleQuotationMarksOf3);
     }
 
-    internal T ReadSingleQuoteSingleLineString<T>(TomlTable? mirrorTable)
-        where T : TomlValue, ITomlStringParser<T>
+    internal T ReadSingleQuoteSingleLineString<T, TParser>(TomlTable? mirrorTable)
+        where TParser : ITomlStringParser<T>
     {
         Advance(1); // '
 
@@ -1268,7 +1268,7 @@ internal ref struct CsTomlReader
             if (!Utf8.IsValid(value))
                 ExceptionHelper.ThrowInvalidCodePoints();
 
-            return mirrorTable.GetKey<T>(value);
+            return TParser.Parse(value, mirrorTable);
         }
 
         try
@@ -1276,7 +1276,7 @@ internal ref struct CsTomlReader
             if (!Utf8.IsValid(bufferWriter!.WrittenSpan))
                 ExceptionHelper.ThrowInvalidCodePoints();
 
-            return mirrorTable.GetKey<T>(bufferWriter!.WrittenSpan);
+            return TParser.Parse(bufferWriter!.WrittenSpan, mirrorTable);
         }
         finally
         {
@@ -1469,11 +1469,11 @@ internal ref struct CsTomlReader
     BREAK:
         if (fullSpan)
         {
-            return mirrorTable.GetKey<TomlUnquotedDottedKey>(unreadSpan[..totalLength]);
+            return mirrorTable.GetKey(unreadSpan[..totalLength], TomlStringType.Unquoted);
         }
         try
         {
-            return mirrorTable.GetKey<TomlUnquotedDottedKey>(bufferWriter!.WrittenSpan);
+            return mirrorTable.GetKey(bufferWriter!.WrittenSpan, TomlStringType.Unquoted);
         }
         finally
         {
@@ -1535,7 +1535,7 @@ internal ref struct CsTomlReader
             {
                 ExceptionHelper.ThrowInvalidCodePoints();
             }
-            return new TomlUnquotedDottedKey(keySpan);
+            return TomlDottedKey.Create(keySpan, TomlStringType.Unquoted);
         }
         try
         {
@@ -1544,7 +1544,7 @@ internal ref struct CsTomlReader
             {
                 ExceptionHelper.ThrowInvalidCodePoints();
             }
-            return new TomlUnquotedDottedKey(keySpan);
+            return TomlDottedKey.Create(keySpan, TomlStringType.Unquoted);
         }
         finally
         {

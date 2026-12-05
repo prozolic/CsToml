@@ -413,6 +413,42 @@ value3 = 3
     }
 
     [Test]
+    public void EnumeratedKeyNodeHasKeyType()
+    {
+        var document = CsTomlSerializer.Deserialize<TomlDocument>("a = 1\nb = 2\n"u8);
+
+        var keys = new List<string>();
+        foreach (var (key, _) in document.RootNode)
+        {
+            key.ValueType.ShouldBe(TomlValueType.Key);
+            keys.Add(key.GetString());
+        }
+
+        keys.ShouldBe(["a", "b"]);
+    }
+
+    [Test]
+    public void KeyNodeGetObjectReturnsKeyBytes()
+    {
+        var document = CsTomlSerializer.Deserialize<TomlDocument>("'k' = 1\n"u8);
+
+        var enumerator = document.RootNode.GetEnumerator();
+        enumerator.MoveNext().ShouldBeTrue();
+        ((byte[])enumerator.Current.Key.GetObject()).ShouldBe("k"u8.ToArray());
+    }
+
+    [Test]
+    public void KeyNodeGetValueMismatchMessage()
+    {
+        var document = CsTomlSerializer.Deserialize<TomlDocument>("k = 1\n"u8);
+
+        var enumerator = document.RootNode.GetEnumerator();
+        enumerator.MoveNext().ShouldBeTrue();
+        var key = enumerator.Current.Key;
+        Should.Throw<CsTomlSerializeException>(() => key.GetValue<Guid>()).InnerException!.Message.ShouldBe("Cannot deserialize a TOML Key value to System.Guid.");
+    }
+
+    [Test]
     public void TypeMismatchMessageTest()
     {
         Assert.ThrowsExactly<CsTomlException>(() => document.RootNode["int"u8].GetString()).Message.ShouldBe("A TOML Integer value cannot be retrieved as string.");

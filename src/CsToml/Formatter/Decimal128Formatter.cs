@@ -21,13 +21,12 @@ internal sealed class Decimal128Formatter : ITomlValueFormatter<Decimal128>
         if (rootNode.HasValueOnly)
         {
             // If toml value is an integer, get it as Int64 to avoid precision loss when converting from double.
-            var rawTomlValue = rootNode.Value;
-            if (rawTomlValue.Type == TomlValueType.Integer)
+            if (rootNode.ValueType == TomlValueType.Integer)
             {
-                return (Decimal128)rawTomlValue.GetInt64();
+                return (Decimal128)rootNode.GetInt64();
             }
 
-            if (rawTomlValue.TryGetDouble(out var doubleValue))
+            if (rootNode.TryGetDouble(out var doubleValue))
             {
                 return DecimalFloatingPointHelper.ConvertFromDouble<Decimal128>(doubleValue);
             }
@@ -54,13 +53,12 @@ internal sealed class NullableDecimal128Formatter : ITomlValueFormatter<Decimal1
         if (rootNode.HasValueOnly)
         {
             // If toml value is an integer, get it as Int64 to avoid precision loss when converting from double.
-            var rawTomlValue = rootNode.Value;
-            if (rawTomlValue.Type == TomlValueType.Integer)
+            if (rootNode.ValueType == TomlValueType.Integer)
             {
-                return (Decimal128)rawTomlValue.GetInt64();
+                return (Decimal128)rootNode.GetInt64();
             }
 
-            if (rawTomlValue.TryGetDouble(out var doubleValue))
+            if (rootNode.TryGetDouble(out var doubleValue))
             {
                 return DecimalFloatingPointHelper.ConvertFromDouble<Decimal128>(doubleValue);
             }

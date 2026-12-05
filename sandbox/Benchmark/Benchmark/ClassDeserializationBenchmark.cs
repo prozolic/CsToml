@@ -15,15 +15,7 @@ public class ClassDeserializationBenchmark
     private static string tomlUtf16TextInSnakeCase;
 #pragma warning restore CS8618
 
-    private readonly Tomlyn.TomlSerializerOptions tomlynOptions = new Tomlyn.TomlSerializerOptions
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower
-    };
-
-    [GlobalSetup]
-    public void GlobalSetup()
-    {
-        tomlUtf16Text = @"
+    internal const string TomlText = @"
 #Benchmark
 
 Str = ""I'm a string. You can quote me. Name\tJos\u00E9\nLocation\tSF.""
@@ -49,6 +41,16 @@ Value =  ""Hammer2""
 Value =  ""Hammer3""
 
 ";
+
+    private readonly Tomlyn.TomlSerializerOptions tomlynOptions = new Tomlyn.TomlSerializerOptions
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower
+    };
+
+    [GlobalSetup]
+    public void GlobalSetup()
+    {
+        tomlUtf16Text = TomlText;
 
         tomlUtf16TextInSnakeCase = @"
 #Benchmark

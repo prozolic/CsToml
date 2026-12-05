@@ -16,7 +16,7 @@ internal sealed class BitArrayFormatter : ITomlValueFormatter<BitArray?>
             return default;
         }
 
-        if (rootNode.Value is TomlArray array)
+        if (rootNode.ValueOrNull is TomlArray array)
         {
             var bitArray = new BitArray(array.Count);
             var i = 0;

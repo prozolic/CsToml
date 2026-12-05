@@ -142,4 +142,27 @@ public class SerializeEdgeCaseTest
 
         serialized.ByteSpan.ToArray().ShouldBe("{\"a'b\" = 1, 'a\"b' = 2}"u8.ToArray());
     }
+
+    [Test]
+    public void ArrayOfTables_MirroredKeyKeepsOwnQuoting()
+    {
+        var document = CsTomlSerializer.Deserialize<TomlDocument>("[[x]]\na = 1\n'b' = 2\n[[x]]\n'a' = 3\n\"b\" = 4\n[[x]]\na = 5\nb = 6\n"u8);
+        using var serialized = CsTomlSerializer.Serialize(document);
+
+        using var buffer = Utf8String.CreateWriter(out var writer);
+        writer.AppendLine("[[x]]");
+        writer.AppendLine("a = 1");
+        writer.AppendLine("'b' = 2");
+        writer.AppendLine();
+        writer.AppendLine("[[x]]");
+        writer.AppendLine("'a' = 3");
+        writer.AppendLine("\"b\" = 4");
+        writer.AppendLine();
+        writer.AppendLine("[[x]]");
+        writer.AppendLine("a = 5");
+        writer.AppendLine("b = 6");
+        writer.Flush();
+
+        serialized.ByteSpan.ToArray().ShouldBe(buffer.ToArray());
+    }
 }

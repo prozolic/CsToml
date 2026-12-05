@@ -1487,7 +1487,6 @@ public struct TomlDocumentNode
 {
     public bool HasValue { get; }
     public TomlValueType ValueType { get; }
-    public readonly TomlValue GetTomlValue()
     public readonly ImmutableArray<TomlValue> GetArray()
     public readonly ReadOnlySpan<TomlValue> GetArraySpan()
     public readonly string GetString()

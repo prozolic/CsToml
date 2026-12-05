@@ -16,7 +16,7 @@ public sealed class ImmutableArrayFormatter<T> : ITomlValueFormatter<ImmutableAr
             return default;
         }
 
-        if (rootNode.Value is TomlArray tomlArray)
+        if (rootNode.ValueOrNull is TomlArray tomlArray)
         {
             var formatter = options.Resolver.GetFormatter<T>()!;
             var array = new T[tomlArray.Count];

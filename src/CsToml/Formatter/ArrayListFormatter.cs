@@ -16,7 +16,7 @@ public sealed class ArrayListFormatter : ITomlValueFormatter<ArrayList?>
             return default;
         }
 
-        if (rootNode.Value is TomlArray tomlArray)
+        if (rootNode.ValueOrNull is TomlArray tomlArray)
         {
             var formatter = options.Resolver.GetFormatter<object>()!;
             var arrayList = new ArrayList(tomlArray.Count);

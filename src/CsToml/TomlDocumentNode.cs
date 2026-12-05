@@ -19,27 +19,43 @@ public struct TomlDocumentNode
 {
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private readonly TomlValue value;
-    private readonly TomlTable? table;
-    private readonly bool isRoot;
 
-    internal readonly int NodeCount => table?.Count ?? 0;
+    private readonly TomlDottedKey key;
 
-    internal readonly TomlValue Value => value;
+    internal readonly int NodeCount => (value as TomlTable)?.Count ?? 0;
 
-    internal readonly TomlTable? Table => table;
+    internal readonly TomlValue Value
+    {
+        get
+        {
+            if (key.IsDefault)
+            {
+                return value is TomlTable ? TomlValue.Empty : value;
+            }
 
-    public readonly bool HasValue => Value.HasValue || table != null || isRoot;
+            ExceptionHelper.ThrowTypeMismatch(TomlValueType.Key, nameof(TomlValue));
+            return default!;
+        }
+    }
+
+    internal readonly TomlValue? ValueOrNull => key.IsDefault ? (value is TomlTable ? TomlValue.Empty : value) : null;
+
+    internal readonly bool IsKey => !key.IsDefault;
+
+    internal readonly TomlTable? Table => value as TomlTable;
+
+    public readonly bool HasValue => value.HasValue || !key.IsDefault;
 
     [EditorBrowsable(EditorBrowsableState.Never)]
-    public readonly bool HasNodeOnly => !Value.HasValue && NodeCount > 0;
+    public readonly bool HasNodeOnly => value is TomlTable table && table.Count > 0;
 
     [EditorBrowsable(EditorBrowsableState.Never)]
-    public readonly bool HasValueOnly => Value.HasValue && NodeCount == 0;
+    public readonly bool HasValueOnly => !key.IsDefault || (value is not TomlTable && value.HasValue);
 
     [EditorBrowsable(EditorBrowsableState.Never)]
-    public readonly bool IsTableHeader => table?.IsTableHeader ?? false;
+    public readonly bool IsTableHeader => (value as TomlTable)?.IsTableHeader ?? false;
 
-    public readonly TomlValueType ValueType => Value.Type;
+    public readonly TomlValueType ValueType => !key.IsDefault ? TomlValueType.Key : value is TomlTable ? TomlValueType.Empty : value.Type;
 
     public TomlDocumentNode this[ReadOnlySpan<char> key]
     {
@@ -80,10 +96,10 @@ public struct TomlDocumentNode
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         get
         {
-            var target = table ?? (value as TomlInlineTable)?.Table;
+            var target = value as TomlTable ?? (value as TomlInlineTable)?.Table;
             if (target != null && target.TryGetChildValue(key, out var child))
             {
-                return FromChild(child!);
+                return CreateNode(child!);
             }
             return new TomlDocumentNode(TomlValue.Empty);
         }
@@ -94,7 +110,7 @@ public struct TomlDocumentNode
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         get
         {
-            if (Value is TomlArray array)
+            if (value is TomlArray array)
             {
                 var values = array.AsSpan();
                 if ((uint)index < (uint)values.Length)
@@ -106,204 +122,241 @@ public struct TomlDocumentNode
         }
     }
 
-    private TomlDocumentNode(TomlValue value, TomlTable? table, bool isRoot)
+    private TomlDocumentNode(TomlValue value, TomlDottedKey key)
     {
         this.value = value;
-        this.table = table;
-        this.isRoot = isRoot;
+        this.key = key;
     }
 
-    internal TomlDocumentNode(TomlTable table, bool isRoot = false)
-        : this(TomlValue.Empty, table, isRoot)
+    internal TomlDocumentNode(TomlDottedKey key)
+        : this(TomlValue.Empty, key)
+    {
+    }
+
+    internal TomlDocumentNode(TomlTable table)
+        : this(table, default)
     {
     }
 
     public TomlDocumentNode(TomlValue value)
+        : this(value is TomlInlineTable inlineTable ? inlineTable.Table : value, default)
     {
-        if (value is TomlTable table)
-        {
-            this.value = TomlValue.Empty;
-            this.table = table;
-        }
-        else if (value is TomlInlineTable inlineTable)
-        {
-            this.value = TomlValue.Empty;
-            this.table = inlineTable.Table;
-        }
-        else
-        {
-            this.value = value;
-            this.table = null;
-        }
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static TomlDocumentNode FromChild(TomlValue value)
+    internal static TomlDocumentNode CreateNode(TomlValue value)
     {
-        if (value is TomlTable table)
-        {
-            return new TomlDocumentNode(TomlValue.Empty, table, false);
-        }
-        return new TomlDocumentNode(value, null, false);
+        return new(value, default);
     }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public readonly TomlValue GetTomlValue()
-        => Value;
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public readonly ImmutableArray<TomlValue> GetArray()
     {
-        if (table != null)
+        if (key.IsDefault)
         {
-            ExceptionHelper.ThrowTypeMismatch(TomlValueType.Table, "array");
+            return value.GetArray();
         }
-        return Value.GetArray();
+
+        ExceptionHelper.ThrowTypeMismatch(TomlValueType.Key, "array");
+        return default;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public readonly ReadOnlySpan<TomlValue> GetArraySpan()
     {
-        if (table != null)
+        if (key.IsDefault)
         {
-            ExceptionHelper.ThrowTypeMismatch(TomlValueType.Table, "array");
+            return value.GetArraySpan();
         }
-        return Value.GetArraySpan();
+
+        ExceptionHelper.ThrowTypeMismatch(TomlValueType.Key, "array");
+        return default;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public readonly string GetString()
     {
-        if (table != null)
+        if (key.IsDefault)
         {
-            ExceptionHelper.ThrowTypeMismatch(TomlValueType.Table, "string");
+            return value.GetString();
         }
-        return Value.GetString();
+
+        return key.Utf16String;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public readonly long GetInt64()
     {
-        if (table != null)
+        if (key.IsDefault)
         {
-            ExceptionHelper.ThrowTypeMismatch(TomlValueType.Table, "long");
+            return value.GetInt64();
         }
-        return Value.GetInt64();
+
+        if (!TomlKeyConversion.TryGetInt64(key.ValueSpan, out var result))
+        {
+            ExceptionHelper.ThrowTypeMismatch(TomlValueType.Key, "long");
+        }
+        return result;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public readonly double GetDouble()
     {
-        if (table != null)
+        if (key.IsDefault)
         {
-            ExceptionHelper.ThrowTypeMismatch(TomlValueType.Table, "double");
+            return value.GetDouble();
         }
-        return Value.GetDouble();
+
+        if (!TomlKeyConversion.TryGetDouble(key.ValueSpan, out var result))
+        {
+            ExceptionHelper.ThrowTypeMismatch(TomlValueType.Key, "double");
+        }
+        return result;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public readonly bool GetBool()
     {
-        if (table != null)
+        if (key.IsDefault)
         {
-            ExceptionHelper.ThrowTypeMismatch(TomlValueType.Table, "bool");
+            return value.GetBool();
         }
-        return Value.GetBool();
+
+        if (!TomlKeyConversion.TryGetBool(key.ValueSpan, out var result))
+        {
+            ExceptionHelper.ThrowTypeMismatch(TomlValueType.Key, "bool");
+        }
+        return result;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public readonly DateTime GetDateTime()
     {
-        if (table != null)
+        if (key.IsDefault)
         {
-            ExceptionHelper.ThrowTypeMismatch(TomlValueType.Table, "DateTime");
+            return value.GetDateTime();
         }
-        return Value.GetDateTime();
+
+        if (!TomlKeyConversion.TryGetDateTime(key.ValueSpan, out var result))
+        {
+            ExceptionHelper.ThrowTypeMismatch(TomlValueType.Key, "DateTime");
+        }
+        return result;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public readonly DateTimeOffset GetDateTimeOffset()
     {
-        if (table != null)
+        if (key.IsDefault)
         {
-            ExceptionHelper.ThrowTypeMismatch(TomlValueType.Table, "DateTimeOffset");
+            return value.GetDateTimeOffset();
         }
-        return Value.GetDateTimeOffset();
+
+        if (!TomlKeyConversion.TryGetDateTimeOffset(key.ValueSpan, out var result))
+        {
+            ExceptionHelper.ThrowTypeMismatch(TomlValueType.Key, "DateTimeOffset");
+        }
+        return result;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public readonly DateOnly GetDateOnly()
     {
-        if (table != null)
+        if (key.IsDefault)
         {
-            ExceptionHelper.ThrowTypeMismatch(TomlValueType.Table, "DateOnly");
+            return value.GetDateOnly();
         }
-        return Value.GetDateOnly();
+
+        if (!TomlKeyConversion.TryGetDateOnly(key.ValueSpan, out var result))
+        {
+            ExceptionHelper.ThrowTypeMismatch(TomlValueType.Key, "DateOnly");
+        }
+        return result;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public readonly TimeOnly GetTimeOnly()
     {
-        if (table != null)
+        if (key.IsDefault)
         {
-            ExceptionHelper.ThrowTypeMismatch(TomlValueType.Table, "TimeOnly");
+            return value.GetTimeOnly();
         }
-        return Value.GetTimeOnly();
+
+        if (!TomlKeyConversion.TryGetTimeOnly(key.ValueSpan, out var result))
+        {
+            ExceptionHelper.ThrowTypeMismatch(TomlValueType.Key, "TimeOnly");
+        }
+        return result;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public readonly object GetObject()
-        => table != null ? table.GetObject() : Value.GetObject();
+    {
+        if (key.IsDefault)
+        {
+            return value.GetObject();
+        }
+
+        return key.ValueSpan.ToArray();
+    }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public readonly bool TryGetArray(out ImmutableArray<TomlValue> value)
-        => Value.TryGetArray(out value);
+        => this.value.TryGetArray(out value);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public readonly bool TryGetArraySpan(out ReadOnlySpan<TomlValue> value)
-        => Value.TryGetArraySpan(out value);
+        => this.value.TryGetArraySpan(out value);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public readonly bool TryGetString([NotNullWhen(true)] out string? value)
-        => Value.TryGetString(out value);
+    {
+        if (key.IsDefault)
+        {
+            return this.value.TryGetString(out value);
+        }
+        value = key.Utf16String;
+        return true;
+    }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public readonly bool TryGetInt64(out long value)
-        => Value.TryGetInt64(out value);
+        => key.IsDefault ? this.value.TryGetInt64(out value) : TomlKeyConversion.TryGetInt64(key.ValueSpan, out value);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public readonly bool TryGetDouble(out double value)
-        => Value.TryGetDouble(out value);
+        => key.IsDefault ? this.value.TryGetDouble(out value) : TomlKeyConversion.TryGetDouble(key.ValueSpan, out value);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public readonly bool TryGetBool(out bool value)
-        => Value.TryGetBool(out value);
+        => key.IsDefault ? this.value.TryGetBool(out value) : TomlKeyConversion.TryGetBool(key.ValueSpan, out value);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public readonly bool TryGetDateTime(out DateTime value)
-        => Value.TryGetDateTime(out value);
+        => key.IsDefault ? this.value.TryGetDateTime(out value) : TomlKeyConversion.TryGetDateTime(key.ValueSpan, out value);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public readonly bool TryGetDateTimeOffset(out DateTimeOffset value)
-        => Value.TryGetDateTimeOffset(out value);
+        => key.IsDefault ? this.value.TryGetDateTimeOffset(out value) : TomlKeyConversion.TryGetDateTimeOffset(key.ValueSpan, out value);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public readonly bool TryGetDateOnly(out DateOnly value)
-        => Value.TryGetDateOnly(out value);
+        => key.IsDefault ? this.value.TryGetDateOnly(out value) : TomlKeyConversion.TryGetDateOnly(key.ValueSpan, out value);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public readonly bool TryGetTimeOnly(out TimeOnly value)
-        => Value.TryGetTimeOnly(out value);
+        => key.IsDefault ? this.value.TryGetTimeOnly(out value) : TomlKeyConversion.TryGetTimeOnly(key.ValueSpan, out value);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public readonly bool TryGetObject([NotNullWhen(true)] out object? value)
     {
-        if (table != null)
+        if (key.IsDefault)
         {
-            value = table.GetObject();
-            return true;
+            return this.value.TryGetObject(out value);
         }
-        return Value.TryGetObject(out value);
+
+        value = key.ValueSpan.ToArray();
+        return true;
     }
 
     public readonly T GetValue<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] T>(CsTomlSerializerOptions? options = null)
@@ -346,16 +399,31 @@ public struct TomlDocumentNode
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public NodeEnumerator GetEnumerator()
-        => new (table, HasValue);
+        => new (value as TomlTable, HasValue);
+
+    public override string ToString()
+    {
+        if (!key.IsDefault)
+        {
+            return key.Utf16String;
+        }
+
+        if (value is TomlTable)
+        {
+            return string.Empty;
+        }
+
+        return value.ToString()!;
+    }
 
     [StructLayout(LayoutKind.Auto)]
     public ref struct NodeEnumerator
     {
         private TomlTable.KeyValuePairEnumerator enumerator;
         private bool hasValue;
-        private KeyValuePair<TomlValue, TomlDocumentNode> current;
+        private KeyValuePair<TomlDocumentNode, TomlDocumentNode> current;
 
-        public readonly KeyValuePair<TomlValue, TomlDocumentNode> Current
+        public readonly KeyValuePair<TomlDocumentNode, TomlDocumentNode> Current
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             get => current;
@@ -380,11 +448,11 @@ public struct TomlDocumentNode
             var pair = enumerator.Current;
             if (pair.Value is TomlTable childTable)
             {
-                current = new KeyValuePair<TomlValue, TomlDocumentNode>(pair.Key, new TomlDocumentNode(childTable));
+                current = new KeyValuePair<TomlDocumentNode, TomlDocumentNode>(new TomlDocumentNode(pair.Key), new TomlDocumentNode(childTable));
             }
             else
             {
-                current = new KeyValuePair<TomlValue, TomlDocumentNode>(pair.Key, new TomlDocumentNode(pair.Value));
+                current = new KeyValuePair<TomlDocumentNode, TomlDocumentNode>(new TomlDocumentNode(pair.Key), new TomlDocumentNode(pair.Value));
             }
             return true;
         }

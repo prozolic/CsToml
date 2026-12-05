@@ -14,7 +14,7 @@ internal sealed class GuidFormatter : ITomlValueFormatter<Guid>
             return default!;
         }
 
-        if (rootNode.Value is TomlString tomlString)
+        if (rootNode.ValueOrNull is TomlString tomlString)
         {
             if (Guid.TryParse(tomlString.Utf16String.AsSpan(), out var id))
             {
@@ -42,7 +42,7 @@ internal sealed class NullableGuidFormatter : ITomlValueFormatter<Guid?>
             return default;
         }
 
-        if (rootNode.Value is TomlString tomlString)
+        if (rootNode.ValueOrNull is TomlString tomlString)
         {
             if (Guid.TryParse(tomlString.Utf16String.AsSpan(), out var id))
             {

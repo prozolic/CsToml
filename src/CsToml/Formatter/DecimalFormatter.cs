@@ -19,13 +19,12 @@ internal sealed class DecimalFormatter : ITomlValueFormatter<decimal>
         if (rootNode.HasValueOnly)
         {
             // If toml value is an integer, get it as Int64 to avoid precision loss when converting from double to decimal
-            var rawTomlValue = rootNode.Value;
-            if (rawTomlValue.Type == TomlValueType.Integer)
+            if (rootNode.ValueType == TomlValueType.Integer)
             {
-                return rawTomlValue.GetInt64();
+                return rootNode.GetInt64();
             }
 
-            if (rawTomlValue.TryGetDouble(out var doubleValue))
+            if (rootNode.TryGetDouble(out var doubleValue))
             {
                 return ConvertToDecimal(doubleValue);
             }
@@ -74,13 +73,12 @@ internal sealed class NullableDecimalFormatter : ITomlValueFormatter<decimal?>
         if (rootNode.HasValueOnly)
         {
             // If toml value is an integer, get it as Int64 to avoid precision loss when converting from double to decimal
-            var rawTomlValue = rootNode.Value;
-            if (rawTomlValue.Type == TomlValueType.Integer)
+            if (rootNode.ValueType == TomlValueType.Integer)
             {
-                return rawTomlValue.GetInt64();
+                return rootNode.GetInt64();
             }
 
-            if (rawTomlValue.TryGetDouble(out var doubleValue))
+            if (rootNode.TryGetDouble(out var doubleValue))
             {
                 return DecimalFormatter.ConvertToDecimal(doubleValue);
             }

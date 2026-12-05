@@ -41,7 +41,7 @@ public class ArrayNestedArraySeparatorTest
         Verify(CsTomlSerializer.Deserialize<TomlDocument>(OneByteSegments(bytes), options));
 
         void Verify(TomlDocument document)
-            => document.RootNode["x"u8].GetTomlValue().ToString().ShouldBe(expected);
+            => document.RootNode["x"u8].ToString().ShouldBe(expected);
     }
 
     [Test]

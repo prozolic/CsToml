@@ -5,20 +5,14 @@ internal static class TomlTableHolder
 {
     extension(TomlTable? table)
     {
-        public T GetKey<T>(ReadOnlySpan<byte> key)
-            where T : TomlValue, ITomlStringParser<T>
+        public TomlDottedKey GetKey(ReadOnlySpan<byte> key, TomlStringType kind)
         {
-            if (table == null)
+            if (table != null && table.TryGetKey(key, out var existing) && existing.Kind == kind)
             {
-                return T.Parse(key);
+                return existing;
             }
 
-            if (table.TryGetKey(key, out var dottedKey) && dottedKey is T typedDottedKey)
-            {
-                return typedDottedKey!;
-            }
-
-            return T.Parse(key);
+            return TomlDottedKey.Create(key, kind);
         }
     }
 }

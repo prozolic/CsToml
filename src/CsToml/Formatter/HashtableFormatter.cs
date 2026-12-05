@@ -13,12 +13,12 @@ internal sealed class HashtableFormatter : ITomlValueFormatter<Hashtable>
     {
         if (rootNode.NodeCount == 0)
         {
-            if (rootNode.Value is TomlTable table)
+            if (rootNode.ValueOrNull is TomlTable table)
             {
                 var tableDocumentNode = new TomlDocumentNode(table);
                 return options.Resolver.GetFormatter<Hashtable>()!.Deserialize(ref tableDocumentNode, options);
             }
-            else if (rootNode.Value is TomlInlineTable inlineTable)
+            else if (rootNode.ValueOrNull is TomlInlineTable inlineTable)
             {
                 var tableDocumentNode = new TomlDocumentNode(inlineTable.Table);
                 return options.Resolver.GetFormatter<Hashtable>()!.Deserialize(ref tableDocumentNode, options);
@@ -33,7 +33,7 @@ internal sealed class HashtableFormatter : ITomlValueFormatter<Hashtable>
             foreach ((var key, var value) in rootNode.Table!.KeyValuePairs)
             {
                 var keyNode = new TomlDocumentNode(key);
-                var valueNode = TomlDocumentNode.FromChild(value);
+                var valueNode = TomlDocumentNode.CreateNode(value);
                 dictionary.Add(
                     formatter!.Deserialize(ref keyNode, options),
                     formatter!.Deserialize(ref valueNode, options));

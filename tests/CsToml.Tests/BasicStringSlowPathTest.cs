@@ -2,6 +2,7 @@
 using CsToml.Utility;
 using System.Buffers;
 using System.Text;
+using Utf8StringInterpolation;
 
 namespace CsToml.Tests;
 
@@ -28,6 +29,36 @@ public class BasicStringSlowPathTest
         var document = CsTomlSerializer.Deserialize<TomlDocument>(sequence);
 
         document!.RootNode["value"u8].GetString().ShouldBe("abcdefghij");
+    }
+
+    [Test]
+    public void Keys_SplitAcrossSegments()
+    {
+        var sequence = CreateSequence(
+            "[[x]]\n'a"u8.ToArray(),
+            "b' = 1\n\"c"u8.ToArray(),
+            "d\" = 2\ne"u8.ToArray(),
+            "f = 3\n[[x]]\n'a"u8.ToArray(),
+            "b' = 4\n\"c"u8.ToArray(),
+            "d\" = 5\ne"u8.ToArray(),
+            "f = 6\n"u8.ToArray());
+
+        var document = CsTomlSerializer.Deserialize<TomlDocument>(sequence);
+        using var serialized = CsTomlSerializer.Serialize(document);
+
+        using var buffer = Utf8String.CreateWriter(out var writer);
+        writer.AppendLine("[[x]]");
+        writer.AppendLine("'ab' = 1");
+        writer.AppendLine("\"cd\" = 2");
+        writer.AppendLine("ef = 3");
+        writer.AppendLine();
+        writer.AppendLine("[[x]]");
+        writer.AppendLine("'ab' = 4");
+        writer.AppendLine("\"cd\" = 5");
+        writer.AppendLine("ef = 6");
+        writer.Flush();
+
+        serialized.ByteSpan.ToArray().ShouldBe(buffer.ToArray());
     }
 
     [Test]

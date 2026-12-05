@@ -1,6 +1,5 @@
 ﻿using CsToml.Error;
 using CsToml.Utility;
-using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
@@ -9,18 +8,12 @@ namespace CsToml.Values;
 internal sealed partial class TomlTable
 {
     private TomlTableState state;
-    private List<TomlString>? comments;
-    private List<KeyValueComments>? keyValueComments;
 
     internal bool IsTableHeader => (state & TomlTableState.Header) != 0;
 
     internal bool IsTableHeaderDefinitionPosition => (state & TomlTableState.Defined) != 0;
 
     internal bool IsViaArrayOfTables => (state & TomlTableState.ViaArrayOfTables) != 0;
-
-    internal int CommentCount => comments?.Count ?? 0;
-
-    internal ReadOnlySpan<TomlString> CommentSpan => comments != null ? CollectionsMarshal.AsSpan(comments) : ReadOnlySpan<TomlString>.Empty;
 
     internal static Span<TomlString> AppendComments(ref List<TomlString>? comments, int commentCount)
     {
@@ -30,55 +23,10 @@ internal sealed partial class TomlTable
         return CollectionsMarshal.AsSpan(list).Slice(start, commentCount);
     }
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal Span<TomlString> AddComments(int commentCount)
+    internal bool TryGetKey(ReadOnlySpan<byte> key, out TomlDottedKey foundKey)
     {
-        return AppendComments(ref comments, commentCount);
+        return TryGetValueCore(key, ByteArrayHash.ToInt32(key), out foundKey, out _);
     }
-
-    // Entries are only appended and a key/value receives its comments right after it is added,
-    // so keyValueComments stays ordered by entry index.
-    internal Span<TomlString> AddKeyValueComments(int entryIndex, int commentCount)
-    {
-        var values = new TomlString[commentCount];
-        var list = keyValueComments ??= new List<KeyValueComments>();
-        Debug.Assert(list.Count == 0 || list[^1].EntryIndex <= entryIndex);
-        list.Add(new KeyValueComments(entryIndex, values));
-        return values;
-    }
-
-    internal ReadOnlySpan<TomlString> GetKeyValueComments(int entryIndex)
-    {
-        if (keyValueComments == null)
-        {
-            return ReadOnlySpan<TomlString>.Empty;
-        }
-
-        var span = CollectionsMarshal.AsSpan(keyValueComments);
-        var low = 0;
-        var high = span.Length - 1;
-        while (low <= high)
-        {
-            var middle = (int)(((uint)low + (uint)high) >> 1);
-            var index = span[middle].EntryIndex;
-            if (index == entryIndex)
-            {
-                return span[middle].Comments;
-            }
-            if (index < entryIndex)
-            {
-                low = middle + 1;
-            }
-            else
-            {
-                high = middle - 1;
-            }
-        }
-        return ReadOnlySpan<TomlString>.Empty;
-    }
-
-    internal bool TryGetKey(ReadOnlySpan<byte> key, out TomlDottedKey? dottedKey)
-        => TryGetValueCore(key, ByteArrayHash.ToInt32(key), out dottedKey, out _);
 
     internal TomlTable? TryGetMirrorChild(TomlDottedKey key)
     {
@@ -138,7 +86,7 @@ internal sealed partial class TomlTable
             {
                 if (value is TomlTable)
                 {
-                    ExceptionHelper.ThrowTheArrayOfTablesIsDefinedAsTable(key.ToString());
+                    ExceptionHelper.ThrowTheArrayOfTablesIsDefinedAsTable(key.Utf16String);
                 }
                 ExceptionHelper.ThrowIncorrectTomlFormat();
             }
@@ -185,7 +133,7 @@ internal sealed partial class TomlTable
         {
             if (table.IsTableHeaderDefinitionPosition || !table.IsTableHeader)
             {
-                ExceptionHelper.ThrowTableHeaderIsDefined(key.ToString());
+                ExceptionHelper.ThrowTableHeaderIsDefined(key.Utf16String);
             }
         }
 

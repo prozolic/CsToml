@@ -38,6 +38,11 @@ public sealed class PrimitiveObjectFormatter : ITomlValueFormatter<object>
 
     public object Deserialize(ref TomlDocumentNode rootNode, CsTomlSerializerOptions options)
     {
+        if (rootNode.IsKey)
+        {
+            return rootNode.GetString();
+        }
+
         if (rootNode.Value.HasValue)
         {
             var value = rootNode.Value;
@@ -93,10 +98,6 @@ public sealed class PrimitiveObjectFormatter : ITomlValueFormatter<object>
             else if (value is TomlInlineTable inlineTableValue)
             {
                 return inlineTableValue.GetDictionary();
-            }
-            else if (value is TomlDottedKey dottedKey)
-            {
-                return dottedKey.Utf16String;
             }
             else
             {

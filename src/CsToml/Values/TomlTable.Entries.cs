@@ -115,7 +115,7 @@ internal sealed partial class TomlTable
         while ((uint)index < (uint)entries.Length)
         {
             ref var entry = ref entries[index];
-            if (entry.hashCode == hashCode && (ReferenceEquals(entry.key, key) || entry.key.Equals(key)))
+            if (entry.hashCode == hashCode && entry.key.Equals(key))
             {
                 return ref entry;
             }
@@ -161,7 +161,7 @@ internal sealed partial class TomlTable
     private static void ThrowConcurrentOperation()
         => throw new Exception();
 
-    private bool TryGetValueCore(ReadOnlySpan<byte> key, int hashCode, out TomlDottedKey? dottedKey, out TomlValue? value)
+    private bool TryGetValueCore(ReadOnlySpan<byte> key, int hashCode, out TomlDottedKey foundKey, out TomlValue? value)
     {
         var buckets = this.buckets;
         if (buckets.Length != 0)
@@ -173,9 +173,9 @@ internal sealed partial class TomlTable
             while ((uint)index < (uint)entries.Length)
             {
                 ref var e = ref entries[index];
-                if (e.hashCode == hashCode && e.key.Equals(key))
+                if (e.hashCode == hashCode && e.key.ValueSpan.SequenceEqual(key))
                 {
-                    dottedKey = e.key;
+                    foundKey = e.key;
                     value = e.value;
                     return true;
                 }
@@ -188,7 +188,7 @@ internal sealed partial class TomlTable
             }
         }
 
-        dottedKey = null;
+        foundKey = default;
         value = null;
         return false;
     }

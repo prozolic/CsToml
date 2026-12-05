@@ -15,7 +15,7 @@ internal sealed class ComplexFormatter : ITomlValueFormatter<Complex>
             return default!;
         }
 
-        if (rootNode.Value is TomlArray array)
+        if (rootNode.ValueOrNull is TomlArray array)
         {
             var values = array.AsSpan();
             if (values.Length == 2)
@@ -52,7 +52,7 @@ internal sealed class NullableComplexFormatter : ITomlValueFormatter<Complex?>
             return null!;
         }
 
-        if (rootNode.Value is TomlArray array)
+        if (rootNode.ValueOrNull is TomlArray array)
         {
             var values = array.AsSpan();
             if (values.Length == 2)
@@ -99,7 +99,7 @@ internal sealed class ComplexFormatter<T> : ITomlValueFormatter<Complex<T>>
             return default!;
         }
 
-        if (rootNode.Value is TomlArray tomlArray)
+        if (rootNode.ValueOrNull is TomlArray tomlArray)
         {
             if (tomlArray.Count != 2)
             {

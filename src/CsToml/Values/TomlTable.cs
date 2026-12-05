@@ -33,6 +33,7 @@ internal sealed partial class TomlTable : TomlValue
         ToTomlStringCore(ref writer, ref keyList, ref tableHeaderKeyList, WriteTarget.All);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private bool ToTomlStringCore(ref Utf8TomlDocumentWriter writer, ref TempList<TomlDottedKey> keyList, ref TempList<TomlDottedKey> tableHeaderKeyList, WriteTarget target)
     {
         var headerWritten = false;
@@ -115,24 +116,31 @@ internal sealed partial class TomlTable : TomlValue
 
         if (!headerWritten && IsTableHeaderDefinitionPosition && keyList.Count > 0)
         {
-            if (writer.WrittenSize > 0)
-            {
-                writer.WriteNewLine();
-            }
-            if (CommentCount > 0)
-            {
-                WriteComments(ref writer, CommentSpan);
-            }
-            WriteTableHeader(ref writer, tableHeaderKeyList.Items);
+            WriteEmptyTableHeader(ref writer, ref tableHeaderKeyList);
         }
 
         return hasTable || hasArrayOfTables;
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private void WriteEmptyTableHeader(ref Utf8TomlDocumentWriter writer, ref TempList<TomlDottedKey> tableHeaderKeyList)
+    {
+        if (writer.WrittenSize > 0)
+        {
+            writer.WriteNewLine();
+        }
+        if (HasHeaderComments)
+        {
+            WriteHeaderComments(ref writer);
+        }
+        WriteTableHeader(ref writer, tableHeaderKeyList.Items);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static bool IsArrayOfTables(TomlValue value)
         => value is TomlTableArray || (value is TomlTable table && table.IsViaArrayOfTables);
 
+    [MethodImpl(MethodImplOptions.NoInlining)]
     private void WriteArrayOfTables(ref Utf8TomlDocumentWriter writer, TomlTableArray tableArray, ref TempList<TomlDottedKey> tableHeaderKeyList)
     {
         var skipNewLine = false;
@@ -165,6 +173,7 @@ internal sealed partial class TomlTable : TomlValue
         }
     }
 
+    [MethodImpl(MethodImplOptions.NoInlining)]
     private bool WriteChildTable(ref Utf8TomlDocumentWriter writer, int index, ref TempList<TomlDottedKey> keyList, ref TempList<TomlDottedKey> tableHeaderKeyList, ref bool headerWritten, WriteTarget target)
     {
         var key = entries[index].key;
@@ -176,9 +185,9 @@ internal sealed partial class TomlTable : TomlValue
         if (!(childTable?.IsTableHeader ?? false) && IsTableHeader && keyList.Count > 0)
         {
             var skipNewLine = false;
-            if (CommentCount > 0)
+            if (HasHeaderComments)
             {
-                WriteComments(ref writer, CommentSpan);
+                WriteHeaderComments(ref writer);
                 skipNewLine = true;
             }
             if (writer.WrittenSize > 0 && !skipNewLine)
@@ -207,68 +216,76 @@ internal sealed partial class TomlTable : TomlValue
         return hasTable;
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private void WriteKeyValue(ref Utf8TomlDocumentWriter writer, int index, ref TempList<TomlDottedKey> keyList, ref TempList<TomlDottedKey> tableHeaderKeyList, ref bool headerWritten)
     {
-        var key = entries[index].key;
-        var value = entries[index].value;
+        var hasPrefix = keyList.Count > 0;
+        if ((IsTableHeader && hasPrefix) || (IsTableHeaderDefinitionPosition && !headerWritten))
+        {
+            WriteTableHeaderBeforeKeyValue(ref writer, ref keyList, ref tableHeaderKeyList);
+            headerWritten = true;
+            hasPrefix = false;
+        }
 
+        if (HasKeyValueComments)
+        {
+            WriteKeyValueComments(ref writer, index);
+        }
+        if (hasPrefix)
+        {
+            WriteKeyPrefix(ref writer, keyList.Items);
+        }
+
+        ref var entry = ref entries[index];
+        WriteKeyValueAndNewLine(ref writer, entry.key, entry.value);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private void WriteTableHeaderBeforeKeyValue(ref Utf8TomlDocumentWriter writer, ref TempList<TomlDottedKey> keyList, ref TempList<TomlDottedKey> tableHeaderKeyList)
+    {
         if (IsTableHeader && keyList.Count > 0)
         {
             var skipNewLine = false;
-            if (CommentCount > 0)
+            if (HasHeaderComments)
             {
                 if (writer.WrittenSize > 0)
                 {
                     writer.WriteNewLine();
                 }
-                WriteComments(ref writer, CommentSpan);
+                WriteHeaderComments(ref writer);
                 skipNewLine = true;
             }
             if (writer.WrittenSize > 0 && !skipNewLine)
             {
                 writer.WriteNewLine();
             }
-            var keysSpan = tableHeaderKeyList.Items;
-            WriteTableHeader(ref writer, keysSpan);
+            WriteTableHeader(ref writer, tableHeaderKeyList.Items);
             keyList.Clear();
-
-            headerWritten = true;
-            WriteComments(ref writer, GetKeyValueComments(index));
-            WriteKeyValueAndNewLine(ref writer, key, value);
         }
-        else if (IsTableHeaderDefinitionPosition && !headerWritten)
+        else
         {
             if (writer.WrittenSize > 0)
             {
                 writer.WriteNewLine();
             }
-            if (CommentCount > 0)
+            if (HasHeaderComments)
             {
-                WriteComments(ref writer, CommentSpan);
+                WriteHeaderComments(ref writer);
             }
-            var keysSpan = tableHeaderKeyList.Items;
-            WriteTableHeader(ref writer, keysSpan);
-
-            headerWritten = true;
-            WriteComments(ref writer, GetKeyValueComments(index));
-            WriteKeyValueAndNewLine(ref writer, key, value);
-        }
-        else
-        {
-            WriteComments(ref writer, GetKeyValueComments(index));
-
-            var keysSpan = keyList.Items;
-            if (keysSpan.Length > 0)
-            {
-                for (var i = 0; i < keysSpan.Length; i++)
-                {
-                    WriterKey(ref writer, keysSpan[i], true);
-                }
-            }
-            WriteKeyValueAndNewLine(ref writer, key, value);
+            WriteTableHeader(ref writer, tableHeaderKeyList.Items);
         }
     }
 
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private void WriteKeyPrefix(ref Utf8TomlDocumentWriter writer, ReadOnlySpan<TomlDottedKey> keysSpan)
+    {
+        for (var i = 0; i < keysSpan.Length; i++)
+        {
+            WriterKey(ref writer, keysSpan[i], true);
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private void WriterKey(ref Utf8TomlDocumentWriter writer, TomlDottedKey key, bool isGroupingProperty)
     {
         key.ToTomlString(ref writer);
@@ -278,6 +295,7 @@ internal sealed partial class TomlTable : TomlValue
         }
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private void WriteKeyValueAndNewLine(ref Utf8TomlDocumentWriter writer, TomlDottedKey key, TomlValue value)
     {
         WriterKey(ref writer, key, false);
@@ -301,6 +319,7 @@ internal sealed partial class TomlTable : TomlValue
         writer.WriteNewLine();
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private void WriteArrayOfTablesHeader(ref Utf8TomlDocumentWriter writer, ReadOnlySpan<TomlDottedKey> keysSpan)
     {
         writer.BeginArrayOfTablesHeader();

@@ -54,7 +54,7 @@ internal struct TomlStreamConfigurationParser
             {
                 throw new FormatException();
             }
-            data[key] = node.GetTomlValue().ToString();
+            data[key] = node.ToString();
         }
     }
 
