@@ -376,7 +376,14 @@ public partial class Index : IDisposable
 
     private async Task OpenFilePickerAsync()
     {
-        await JS.InvokeVoidAsync("csTomlPlayground.clickElement", "pg-file-input");
+        try
+        {
+            await JS.InvokeVoidAsync("csTomlPlayground.clickElement", "pg-file-input");
+        }
+        catch (JSException ex)
+        {
+            fileUploadError = $"File picker error: {ex.Message}";
+        }
     }
 
     private async Task OnFileSelectedAsync(InputFileChangeEventArgs e)
@@ -414,7 +421,14 @@ public partial class Index : IDisposable
     private async Task CopyOutputAsync()
     {
         var text = outputTab == "json" ? jsonOutput : tomlOutput;
-        await JS.InvokeVoidAsync("csTomlPlayground.copyText", text);
+        try
+        {
+            await JS.InvokeVoidAsync("csTomlPlayground.copyText", text);
+        }
+        catch (JSException)
+        {
+            return;
+        }
 
         copied = true;
         StateHasChanged();
