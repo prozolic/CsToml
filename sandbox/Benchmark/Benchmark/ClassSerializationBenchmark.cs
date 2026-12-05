@@ -3,7 +3,6 @@ using Benchmark.Model;
 using CsToml;
 using System.Buffers;
 using System.Text;
-using System.Text.Json;
 using Tomlet;
 using Tomlyn;
 
@@ -14,14 +13,9 @@ public class ClassSerializationBenchmark
 #pragma warning disable CS8618
     private CsTomlSerializerOptions options = CsTomlSerializerOptions.Default with
     {
-        SerializeOptions = new SerializeOptions { TableStyle = TomlTableStyle.Header }
-    };
-    private Tomlyn.TomlSerializerOptions tomlynOptions = new Tomlyn.TomlSerializerOptions
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower
+        SerializeOptions = new SerializeOptions { TableStyle = TomlTableStyle.Header, ArrayStyle = TomlArrayStyle.Header }
     };
     private TestTomlSerializedObject testTomlSerializedObject;
-    private TestTomlSerializedObjectInSnakeCase testTomlSerializedObjectInSnakeCase;
     private Encoding utf8 = Encoding.UTF8;
 #pragma warning restore CS8618
 
@@ -44,18 +38,6 @@ public class ClassSerializationBenchmark
                 new () { Value = "Hammer2" },
                 new () { Value = "Hammer3" }
             ]
-        };
-        testTomlSerializedObjectInSnakeCase = new TestTomlSerializedObjectInSnakeCase()
-        {
-            Str = testTomlSerializedObject.Str,
-            Long = testTomlSerializedObject.Long,
-            Float = testTomlSerializedObject.Float,
-            Boolean = testTomlSerializedObject.Boolean,
-            LocalDateTime = testTomlSerializedObject.LocalDateTime,
-            OffsetDateTime = testTomlSerializedObject.OffsetDateTime,
-            Array = testTomlSerializedObject.Array,
-            Table = testTomlSerializedObject.Table,
-            ArrayOfTable = testTomlSerializedObject.ArrayOfTable
         };
     }
 
@@ -89,14 +71,14 @@ public class ClassSerializationBenchmark
     [BenchmarkCategory("Benchmark"), Benchmark]
     public string Tomlyn_Serialize()
     {
-        var text = TomlSerializer.Serialize(testTomlSerializedObjectInSnakeCase, tomlynOptions); // Tomlyn (reflection)
+        var text = TomlSerializer.Serialize(testTomlSerializedObject); // Tomlyn (reflection)
         return text;
     }
 
     [BenchmarkCategory("Benchmark"), Benchmark]
     public string Tomlyn_Serialize_SourceGenerator()
     {
-        var text = TomlSerializer.Serialize(testTomlSerializedObjectInSnakeCase, TomlynContext.Default.TestTomlSerializedObjectInSnakeCase); // Tomlyn (source generator)
+        var text = TomlSerializer.Serialize(testTomlSerializedObject, TomlynContext.Default.TestTomlSerializedObject); // Tomlyn (source generator)
         return text;
     }
 }

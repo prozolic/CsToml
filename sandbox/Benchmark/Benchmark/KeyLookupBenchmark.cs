@@ -15,6 +15,7 @@ namespace Benchmark;
 // The CsToml baseline includes the UTF-16 to UTF-8 conversion of each key; the _Utf8 rows skip it.
 // Tomlet's GetSubTable, GetLong and ContainsKey parse the string as a dotted or quoted key on every call
 // (with culture-sensitive StartsWith/EndsWith), and GetLong looks the key up twice.
+// RStein.TOML keeps integers as strings, so RStein_Hit also parses the integer on every lookup.
 // Each library parses only in its own methods' setup so that one library does not change another's PGO profile.
 [GroupBenchmarksBy(BenchmarkLogicalGroupRule.ByCategory)]
 [CategoriesColumn]
