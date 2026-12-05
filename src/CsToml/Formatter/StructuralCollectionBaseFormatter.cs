@@ -14,7 +14,7 @@ public abstract class StructuralCollectionBaseFormatter<TCollection, TElement, T
             return default!;
         }
 
-        if (rootNode.Value is TomlArray tomlArray)
+        if (rootNode.ValueOrNull is TomlArray tomlArray)
         {
             var formatter = options.Resolver.GetFormatter<TElement>()!;
 

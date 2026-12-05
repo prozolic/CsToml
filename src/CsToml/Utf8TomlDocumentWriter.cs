@@ -30,7 +30,7 @@ public ref struct Utf8TomlDocumentWriter
     private int position;
     private ArrayPoolBufferSource arrayPoolSource;
     private WriterBufferSource writerSource;
-    private TempList<TomlDottedKey> dottedKeys;
+    private TempList<TomlWriterKey> dottedKeys;
     private TempList<(TomlValueState state, int dottedKeyIndex)> valueStates;
     private int arrayOfTableDepth;
     private readonly bool valueOnly;
@@ -50,7 +50,7 @@ public ref struct Utf8TomlDocumentWriter
 
     internal Utf8TomlDocumentWriter(
         ArrayPoolBufferSource arrayPoolSource,
-        scoped in TempList<TomlDottedKey> dottedKeys,
+        scoped in TempList<TomlWriterKey> dottedKeys,
         scoped in TempList<(TomlValueState state, int dottedKeyIndex)> valueStates,
         bool valueOnly,
         CsTomlSerializerOptions? options)
@@ -66,7 +66,7 @@ public ref struct Utf8TomlDocumentWriter
 
     internal Utf8TomlDocumentWriter(
         WriterBufferSource writerSource,
-        scoped in TempList<TomlDottedKey> dottedKeys,
+        scoped in TempList<TomlWriterKey> dottedKeys,
         scoped in TempList<(TomlValueState state, int dottedKeyIndex)> valueStates,
         bool valueOnly,
         CsTomlSerializerOptions? options)
@@ -81,7 +81,7 @@ public ref struct Utf8TomlDocumentWriter
 
     internal Utf8TomlDocumentWriter(
         Span<byte> destination,
-        scoped in TempList<TomlDottedKey> dottedKeys,
+        scoped in TempList<TomlWriterKey> dottedKeys,
         scoped in TempList<(TomlValueState state, int dottedKeyIndex)> valueStates,
         bool valueOnly,
         CsTomlSerializerOptions? options)
@@ -277,10 +277,49 @@ public ref struct Utf8TomlDocumentWriter
 
     public void WriteInt64(long value)
     {
-        var length = TomlCodes.Number.CountDigitsForInt64(value);
-        if (value < 0) length++;
+        // Use the following code to write to ReadOnlySpan<byte> based on Number.UInt64ToDecChars in dotnet/runtime instead of long.TryFormat
+        // This reason is to avoid unnecessary inline budget consumption by using long.TryFormat when PGO is enabled..
 
-        value.TryFormat(GetWrittenSpan(length), out int bytesWritten, null, CultureInfo.InvariantCulture);
+        var digits = TomlCodes.Number.CountDigitsForInt64(value);
+        var abs = (ulong)value;
+        ref byte dest = ref Unsafe.NullRef<byte>();
+        if (value < 0)
+        {
+            abs = 0UL - abs;
+            dest = ref MemoryMarshal.GetReference(GetWrittenSpan(digits + 1));
+            dest = TomlCodes.Symbol.MINUS;
+            dest = ref Unsafe.Add(ref dest, 1);
+        }
+        else
+        {
+            dest = ref MemoryMarshal.GetReference(GetWrittenSpan(digits));
+        }
+
+        ReadOnlySpan<byte> twoDigits =
+            "0001020304050607080910111213141516171819"u8 +
+            "2021222324252627282930313233343536373839"u8 +
+            "4041424344454647484950515253545556575859"u8 +
+            "6061626364656667686970717273747576777879"u8 +
+            "8081828384858687888990919293949596979899"u8;
+        ref byte table = ref MemoryMarshal.GetReference(twoDigits);
+
+        var index = digits;
+        while (abs >= 100)
+        {
+            var quotient = abs / 100;
+            var remainder = (uint)(abs - quotient * 100);
+            abs = quotient;
+            index -= 2;
+            Unsafe.WriteUnaligned(ref Unsafe.Add(ref dest, index), Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref table, remainder * 2)));
+        }
+        if (abs >= 10)
+        {
+            Unsafe.WriteUnaligned(ref dest, Unsafe.ReadUnaligned<ushort>(ref Unsafe.Add(ref table, (uint)abs * 2)));
+        }
+        else
+        {
+            dest = (byte)('0' + (uint)abs);
+        }
     }
 
     internal void WriteInt64InBinaryFormat(long value)
@@ -1156,6 +1195,43 @@ public ref struct Utf8TomlDocumentWriter
         }
         WriteKeyForPrimitive(value);
         EndTableHeader();
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal void WriteDottedKey(ReadOnlySpan<byte> key, TomlStringType kind)
+    {
+        if (kind == TomlStringType.Basic)
+        {
+            TomlBasicString.ToTomlBasicString(ref this, key);
+            return;
+        }
+
+        // Unquoted and Literal keys are copied as they are; a Literal key only adds the quote pair.
+        var quote = kind == TomlStringType.Unquoted ? 0 : 1;
+        var length = key.Length + quote + quote;
+        var pos = position;
+        if ((uint)(length - 1) >= (uint)(buffer.Length - pos))
+        {
+            WriteDottedKeySlow(key, kind);
+            return;
+        }
+
+        // Copy directly to the buffer, adding quotes if needed.
+        position = pos + length;
+        ref var destination = ref Unsafe.Add(ref MemoryMarshal.GetReference(buffer), (nint)(uint)pos);
+        if (quote != 0)
+        {
+            destination = TomlCodes.Symbol.SINGLEQUOTED;
+            Unsafe.Add(ref destination, length - 1) = TomlCodes.Symbol.SINGLEQUOTED;
+            destination = ref Unsafe.Add(ref destination, 1);
+        }
+        Unsafe.CopyBlockUnaligned(ref destination, ref MemoryMarshal.GetReference(key), (uint)key.Length);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private void WriteDottedKeySlow(ReadOnlySpan<byte> key, TomlStringType kind)
+    {
+        TomlDottedKeyHelper.WriteKey(ref this, key, kind);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

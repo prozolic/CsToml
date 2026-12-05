@@ -11,7 +11,7 @@ internal static class TomlStringHelper
     public static T Parse<T>(ReadOnlySpan<byte> value)
         where T : TomlValue, ITomlStringParser<T>
     {
-        return T.Parse(value);
+        return T.Parse(value, null);
     }
 
     public static TomlStringType GetTomlStringType(ReadOnlySpan<byte> utf8String, bool supportsEscapeSequenceE, bool supportsEscapeSequenceX)

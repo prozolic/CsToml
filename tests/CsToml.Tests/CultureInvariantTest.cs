@@ -20,9 +20,9 @@ public class CultureInvariantTest
 
             using var serialized = CsTomlSerializer.Serialize(document);
             Encoding.UTF8.GetString(serialized.ByteSpan).ShouldBe(Toml.Replace("\n", Environment.NewLine));
-            document.RootNode["ld"u8].GetTomlValue().ToString().ShouldBe("1979-05-27");
-            document.RootNode["lt"u8].GetTomlValue().ToString().ShouldBe("07:32:00.5000000");
-            document.RootNode["ldt"u8].GetTomlValue().ToString().ShouldBe("1979-05-27T07:32:00.5000000");
+            document.RootNode["ld"u8].ToString().ShouldBe("1979-05-27");
+            document.RootNode["lt"u8].ToString().ShouldBe("07:32:00.5000000");
+            document.RootNode["ldt"u8].ToString().ShouldBe("1979-05-27T07:32:00.5000000");
         }
         finally
         {

@@ -110,6 +110,7 @@ internal abstract partial class TomlInteger : TomlValue
             return new TomlDefaultInteger(value);
         }
 
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal override void ToTomlString(ref Utf8TomlDocumentWriter writer)
         {
             writer.WriteInt64(Value);

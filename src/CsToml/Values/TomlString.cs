@@ -9,9 +9,8 @@ using System.Text.Unicode;
 namespace CsToml.Values;
 
 internal interface ITomlStringParser<T>
-    where T : TomlValue
 {
-    static abstract T Parse(ReadOnlySpan<byte> value);
+    static abstract T Parse(ReadOnlySpan<byte> value, TomlTable? mirrorTable);
 }
 
 [DebuggerDisplay("{Utf16String}")]
@@ -19,7 +18,7 @@ internal sealed class TomlUnquotedString(string value) : TomlString(value), ITom
 {
     public static readonly TomlUnquotedString EmptyString = new (string.Empty);
 
-    static TomlUnquotedString ITomlStringParser<TomlUnquotedString>.Parse(ReadOnlySpan<byte> value)
+    static TomlUnquotedString ITomlStringParser<TomlUnquotedString>.Parse(ReadOnlySpan<byte> value, TomlTable? mirrorTable)
     {
         if (value.Length == 0)
         {
@@ -80,7 +79,7 @@ internal sealed class TomlBasicString(string value) : TomlString(value), ITomlSt
 {
     public static readonly TomlBasicString EmptyString = new(string.Empty);
 
-    static TomlBasicString ITomlStringParser<TomlBasicString>.Parse(ReadOnlySpan<byte> value)
+    static TomlBasicString ITomlStringParser<TomlBasicString>.Parse(ReadOnlySpan<byte> value, TomlTable? mirrorTable)
     {
         if (value.Length == 0)
         {
@@ -135,67 +134,68 @@ internal sealed class TomlBasicString(string value) : TomlString(value), ITomlSt
 
     internal static void ToTomlBasicString(ref Utf8TomlDocumentWriter writer, ReadOnlySpan<byte> byteSpan)
     {
-        writer.WriteBytes("\""u8);
-
         var index = byteSpan.IndexOfAny(EscapedChars);
         if (index < 0)
         {
-            writer.WriteBytes(byteSpan);
+            var destination = writer.GetWrittenSpan(byteSpan.Length + 2);
+            destination.At(0) = TomlCodes.Symbol.DOUBLEQUOTED;
+            destination.At(byteSpan.Length + 1) = TomlCodes.Symbol.DOUBLEQUOTED;
+            byteSpan.CopyTo(destination.Slice(1));
+            return;
         }
-        else
+
+        writer.WriteBytes("\""u8);
+        if (index > 0)
         {
-            if (index > 0)
+            writer.WriteBytes(byteSpan.Slice(0, index));
+            byteSpan = byteSpan.Slice(index);
+        }
+
+        for (index = 0; index < byteSpan.Length; index++)
+        {
+            var ch = byteSpan[index];
+            switch (ch)
             {
-                writer.WriteBytes(byteSpan.Slice(0, index));
-                byteSpan = byteSpan.Slice(index);
+                case TomlCodes.Symbol.DOUBLEQUOTED:
+                    writer.Write(TomlCodes.Symbol.BACKSLASH);
+                    writer.Write(TomlCodes.Symbol.DOUBLEQUOTED);
+                    continue;
+                case TomlCodes.Symbol.BACKSLASH:
+                    writer.Write(TomlCodes.Symbol.BACKSLASH);
+                    writer.Write(TomlCodes.Symbol.BACKSLASH);
+                    continue;
+                case TomlCodes.Symbol.BACKSPACE:
+                    writer.Write(TomlCodes.Symbol.BACKSLASH);
+                    writer.Write(TomlCodes.Alphabet.b);
+                    continue;
+                case TomlCodes.Symbol.TAB:
+                    writer.Write(TomlCodes.Symbol.BACKSLASH);
+                    writer.Write(TomlCodes.Alphabet.t);
+                    continue;
+                case TomlCodes.Symbol.LINEFEED:
+                    writer.Write(TomlCodes.Symbol.BACKSLASH);
+                    writer.Write(TomlCodes.Alphabet.n);
+                    continue;
+                case TomlCodes.Symbol.FORMFEED:
+                    writer.Write(TomlCodes.Symbol.BACKSLASH);
+                    writer.Write(TomlCodes.Alphabet.f);
+                    continue;
+                case TomlCodes.Symbol.CARRIAGE:
+                    writer.Write(TomlCodes.Symbol.BACKSLASH);
+                    writer.Write(TomlCodes.Alphabet.r);
+                    continue;
+                default:
+                    if (TomlCodes.IsEscape(ch))
+                    {
+                        WriteUnicodeEscape(ref writer, ch);
+                    }
+                    else
+                    {
+                        writer.Write(ch);
+                    }
+                    continue;
             }
 
-            for (index = 0; index < byteSpan.Length; index++)
-            {
-                var ch = byteSpan[index];
-                switch (ch)
-                {
-                    case TomlCodes.Symbol.DOUBLEQUOTED:
-                        writer.Write(TomlCodes.Symbol.BACKSLASH);
-                        writer.Write(TomlCodes.Symbol.DOUBLEQUOTED);
-                        continue;
-                    case TomlCodes.Symbol.BACKSLASH:
-                        writer.Write(TomlCodes.Symbol.BACKSLASH);
-                        writer.Write(TomlCodes.Symbol.BACKSLASH);
-                        continue;
-                    case TomlCodes.Symbol.BACKSPACE:
-                        writer.Write(TomlCodes.Symbol.BACKSLASH);
-                        writer.Write(TomlCodes.Alphabet.b);
-                        continue;
-                    case TomlCodes.Symbol.TAB:
-                        writer.Write(TomlCodes.Symbol.BACKSLASH);
-                        writer.Write(TomlCodes.Alphabet.t);
-                        continue;
-                    case TomlCodes.Symbol.LINEFEED:
-                        writer.Write(TomlCodes.Symbol.BACKSLASH);
-                        writer.Write(TomlCodes.Alphabet.n);
-                        continue;
-                    case TomlCodes.Symbol.FORMFEED:
-                        writer.Write(TomlCodes.Symbol.BACKSLASH);
-                        writer.Write(TomlCodes.Alphabet.f);
-                        continue;
-                    case TomlCodes.Symbol.CARRIAGE:
-                        writer.Write(TomlCodes.Symbol.BACKSLASH);
-                        writer.Write(TomlCodes.Alphabet.r);
-                        continue;
-                    default:
-                        if (TomlCodes.IsEscape(ch))
-                        {
-                            WriteUnicodeEscape(ref writer, ch);
-                        }
-                        else
-                        {
-                            writer.Write(ch);
-                        }
-                        continue;
-                }
-
-            }
         }
 
         writer.WriteBytes("\""u8);
@@ -208,7 +208,7 @@ internal sealed class TomlMultiLineBasicString(string value) : TomlString(value)
 {
     public static readonly TomlMultiLineBasicString EmptyString = new(string.Empty);
 
-    static TomlMultiLineBasicString ITomlStringParser<TomlMultiLineBasicString>.Parse(ReadOnlySpan<byte> value)
+    static TomlMultiLineBasicString ITomlStringParser<TomlMultiLineBasicString>.Parse(ReadOnlySpan<byte> value, TomlTable? mirrorTable)
     {
         if (value.Length == 0)
         {
@@ -337,7 +337,7 @@ internal sealed class TomlLiteralString(string value) : TomlString(value), IToml
 {
     public static readonly TomlLiteralString EmptyString = new (string.Empty);
 
-    static TomlLiteralString ITomlStringParser<TomlLiteralString>.Parse(ReadOnlySpan<byte> value)
+    static TomlLiteralString ITomlStringParser<TomlLiteralString>.Parse(ReadOnlySpan<byte> value, TomlTable? mirrorTable)
     {
         if (value.Length == 0)
         {
@@ -390,6 +390,7 @@ internal sealed class TomlLiteralString(string value) : TomlString(value), IToml
         }
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static void ToTomlLiteralString(ref Utf8TomlDocumentWriter writer, ReadOnlySpan<byte> byteSpan)
     {
         var destination = writer.GetWrittenSpan(byteSpan.Length + 2);
@@ -405,7 +406,7 @@ internal sealed class TomlMultiLineLiteralString(string value) : TomlString(valu
 {
     public static readonly TomlMultiLineLiteralString EmptyString = new(string.Empty);
 
-    static TomlMultiLineLiteralString ITomlStringParser<TomlMultiLineLiteralString>.Parse(ReadOnlySpan<byte> value)
+    static TomlMultiLineLiteralString ITomlStringParser<TomlMultiLineLiteralString>.Parse(ReadOnlySpan<byte> value, TomlTable? mirrorTable)
     {
         if (value.Length == 0)
         {

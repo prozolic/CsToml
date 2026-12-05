@@ -12,7 +12,7 @@ public sealed class KeyValuePairFormatter<TKey, TValue> : ITomlValueFormatter<Ke
             return default!;
         }
 
-        if (rootNode.Value is TomlArray tomlArray)
+        if (rootNode.ValueOrNull is TomlArray tomlArray)
         {
             if (tomlArray.Count != 2)
             {

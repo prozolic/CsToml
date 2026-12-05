@@ -5,6 +5,7 @@ using CsToml;
 using CsToml.Extensions;
 using Tommy;
 using Tomlet;
+using RSteinToml = RStein.TOML;
 
 namespace Benchmark;
 
@@ -37,6 +38,14 @@ public class ParseFromFileBenchmark
     {
         var document = TomlParser.ParseFile(Constants.TomlFilePath);
         return document;
+    }
+
+    [BenchmarkCategory("Benchmark"), Benchmark]
+    public RSteinToml.TomlTable RStein()
+    {
+        using var stream = File.OpenRead(Constants.TomlFilePath);
+        var table = RSteinToml.TomlSerializer.Deserialize(stream);
+        return table;
     }
 
 }

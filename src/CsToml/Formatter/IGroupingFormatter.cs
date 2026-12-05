@@ -11,12 +11,12 @@ public sealed class IGroupingFormatter<TKey, TValue> : ITomlValueFormatter<IGrou
     { 
         if (rootNode.NodeCount == 0)
         {
-            if (rootNode.Value is TomlTable table)
+            if (rootNode.ValueOrNull is TomlTable table)
             {
                 var tableDocumentNode = new TomlDocumentNode(table);
                 return Deserialize(ref tableDocumentNode, options);
             }
-            else if (rootNode.Value is TomlInlineTable inlineTable)
+            else if (rootNode.ValueOrNull is TomlInlineTable inlineTable)
             {
                 var tableDocumentNode = new TomlDocumentNode(inlineTable.Table);
                 return Deserialize(ref tableDocumentNode, options);
@@ -32,7 +32,7 @@ public sealed class IGroupingFormatter<TKey, TValue> : ITomlValueFormatter<IGrou
             if (value is not TomlTable)
             {
                 var keyNode = new TomlDocumentNode(key);
-                var valueNode = TomlDocumentNode.FromChild(value);
+                var valueNode = TomlDocumentNode.CreateNode(value);
 
                 return new Grouping(
                     keyFormatter!.Deserialize(ref keyNode, options),

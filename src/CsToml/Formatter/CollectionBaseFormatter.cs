@@ -15,7 +15,7 @@ public abstract class CollectionBaseFormatter<TCollection, TElement, TMediator> 
             return default;
         }
 
-        if (rootNode.Value is TomlArray tomlArray)
+        if (rootNode.ValueOrNull is TomlArray tomlArray)
         {
             var formatter = options.Resolver.GetFormatter<TElement>()!;
 

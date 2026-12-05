@@ -13,7 +13,7 @@ public partial class TomlDocument
     private readonly TomlTable table;
 
     public TomlDocumentNode RootNode
-        => new(table, true);
+        => new(table);
 
     public long LineNumber { get; internal set; }
 
@@ -83,13 +83,13 @@ public partial class TomlDocument
                         var readResult = parser.reader.ReadKey(true, keyMirror, out var key);
                         while (readResult == ReadKeyResult.FoundDot)
                         {
-                            keyValueTable = keyValueTable.GetOrAddKeyTable(key!);
-                            keyMirror = keyMirror?.TryGetMirrorChild(key!);
+                            keyValueTable = keyValueTable.GetOrAddKeyTable(key);
+                            keyMirror = keyMirror?.TryGetMirrorChild(key);
                             readResult = parser.reader.ReadKey(false, keyMirror, out key);
                         }
 
                         var value = parser.reader.ReadValue(depth: 0);
-                        var entryIndex = keyValueTable.AddKeyValue(key!, value);
+                        var entryIndex = keyValueTable.AddKeyValue(key, value);
                         commentOwner = keyValueTable;
                         commentEntryIndex = entryIndex;
                         break;
@@ -100,13 +100,13 @@ public partial class TomlDocument
                         var tableMirror = default(TomlTable);
                         while (readTableHeaderResult == ReadKeyResult.FoundDot)
                         {
-                            currentTable = currentTable.GetOrAddTableHeaderKeyTable(tableHeaderKey!, out _);
-                            tableMirror = currentTable == aotCurrentElement ? aotPreviousElement : tableMirror?.TryGetMirrorChild(tableHeaderKey!);
+                            currentTable = currentTable.GetOrAddTableHeaderKeyTable(tableHeaderKey, out _);
+                            tableMirror = currentTable == aotCurrentElement ? aotPreviousElement : tableMirror?.TryGetMirrorChild(tableHeaderKey);
                             readTableHeaderResult = parser.reader.ReadTableHeaderKey(false, currentTable, out tableHeaderKey);
                         }
 
-                        currentTable = currentTable.AddTableHeaderKeyLastTable(tableHeaderKey!);
-                        var structuralMirror = tableMirror?.TryGetMirrorChild(tableHeaderKey!);
+                        currentTable = currentTable.AddTableHeaderKeyLastTable(tableHeaderKey);
+                        var structuralMirror = tableMirror?.TryGetMirrorChild(tableHeaderKey);
                         currentTable.EnsureCapacity(structuralMirror is { Count: > 0 } ? structuralMirror.Count : parser.reader.EstimateDirectKeyCount());
                         tableKeyMirror = structuralMirror ?? previousTable;
                         previousTable = currentTable;
@@ -119,10 +119,10 @@ public partial class TomlDocument
                         var readArrayOfTableHeaderResult = parser.reader.ReadArrayOfTableHeaderKey(true, currentTable, out var arrayOfTableHeaderKey);
                         while (readArrayOfTableHeaderResult == ReadKeyResult.FoundDot)
                         {
-                            currentTable = currentTable.GetOrAddArrayOfTableHeaderKeyTable(arrayOfTableHeaderKey!);
+                            currentTable = currentTable.GetOrAddArrayOfTableHeaderKeyTable(arrayOfTableHeaderKey);
                             readArrayOfTableHeaderResult = parser.reader.ReadArrayOfTableHeaderKey(false, currentTable, out arrayOfTableHeaderKey);
                         }
-                        currentTable = currentTable.AddArrayOfTableHeaderKeyLastTable(arrayOfTableHeaderKey!, out var tableArray, out aotPreviousElement);
+                        currentTable = currentTable.AddArrayOfTableHeaderKeyLastTable(arrayOfTableHeaderKey, out var tableArray, out aotPreviousElement);
                         currentTable.EnsureCapacity(aotPreviousElement is { Count: > 0 } ? aotPreviousElement.Count : parser.reader.EstimateDirectKeyCount());
                         aotCurrentElement = currentTable;
                         tableKeyMirror = aotPreviousElement;

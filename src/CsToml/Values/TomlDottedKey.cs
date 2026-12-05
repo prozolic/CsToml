@@ -1,192 +1,109 @@
 ﻿using CsToml.Utility;
-using System.Buffers;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
-using System.Text.Unicode;
+using System.Runtime.InteropServices;
 
 namespace CsToml.Values;
 
-[DebuggerDisplay("{Utf16String}")]
-internal sealed class TomlUnquotedDottedKey : TomlDottedKey, ITomlStringParser<TomlUnquotedDottedKey>
+[DebuggerDisplay("{ToString(),nq}")]
+internal readonly struct TomlDottedKey : IEquatable<TomlDottedKey>
 {
-    public static readonly TomlUnquotedDottedKey EmptyString = new([]);
+    private static readonly byte[] EmptyUnquoted = [(byte)TomlStringType.Unquoted];
+    private static readonly byte[] EmptyBasic = [(byte)TomlStringType.Basic];
+    private static readonly byte[] EmptyLiteral = [(byte)TomlStringType.Literal];
 
-    public TomlUnquotedDottedKey(ReadOnlySpan<byte> value) : base(value)
-    { }
-
-    public TomlUnquotedDottedKey(byte[] value) : base(value)
-    { }
-
-    static TomlUnquotedDottedKey ITomlStringParser<TomlUnquotedDottedKey>.Parse(ReadOnlySpan<byte> value)
-    {
-        if (value.Length == 0)
-        {
-            return EmptyString;
-        }
-        return new TomlUnquotedDottedKey(value);
-    }
-
-    internal override void ToTomlString(ref Utf8TomlDocumentWriter writer)
-    {
-        if (Value.Length > 0)
-        {
-            writer.WriteBytes(Value);
-        }
-    }
-}
-
-[DebuggerDisplay("{Utf16String}")]
-internal sealed class TomlBasicDottedKey : TomlDottedKey, ITomlStringParser<TomlBasicDottedKey>
-{
-    public static readonly TomlBasicDottedKey EmptyString = new([]);
-
-    public TomlBasicDottedKey(ReadOnlySpan<byte> value) : base(value)
-    { }
-
-    public TomlBasicDottedKey(byte[] value) : base(value)
-    { }
-
-    static TomlBasicDottedKey ITomlStringParser<TomlBasicDottedKey>.Parse(ReadOnlySpan<byte> value)
-    {
-        if (value.Length == 0)
-        {
-            return EmptyString;
-        }
-        return new TomlBasicDottedKey(value);
-    }
-
-    internal override void ToTomlString(ref Utf8TomlDocumentWriter writer)
-    {
-        TomlBasicString.ToTomlBasicString(ref writer, Value);
-    }
-}
-
-[DebuggerDisplay("{Utf16String}")]
-internal sealed class TomlLiteralDottedKey : TomlDottedKey, ITomlStringParser<TomlLiteralDottedKey>
-{
-    public static readonly TomlLiteralDottedKey EmptyString = new([]);
-
-    public TomlLiteralDottedKey(ReadOnlySpan<byte> value) : base(value)
-    { }
-
-    public TomlLiteralDottedKey(byte[] value) : base(value)
-    { }
-
-    static TomlLiteralDottedKey ITomlStringParser<TomlLiteralDottedKey>.Parse(ReadOnlySpan<byte> value)
-    {
-        if (value.Length == 0)
-        {
-            return EmptyString;
-        }
-        return new TomlLiteralDottedKey(value);
-    }
-
-    internal override void ToTomlString(ref Utf8TomlDocumentWriter writer)
-    {
-        TomlLiteralString.ToTomlLiteralString(ref writer, Value);
-    }
-}
-
-[DebuggerDisplay("{Utf16String}")]
-internal abstract partial class TomlDottedKey : TomlValue, IEquatable<TomlDottedKey?>
-{
+    // Array layout:
+    //   [0]   = TomlStringType (Unquoted, Basic or Literal)
+    //   [1..] = the key as UTF-8 without quotes or escapes
+    // An empty key is the kind byte alone and shares one of the static arrays above.
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
-    private byte[] bytes;
+    private readonly byte[] bytes;
 
-    public override bool HasValue => true;
-
-    public override TomlValueType Type => TomlValueType.Key;
-
-    [DebuggerBrowsable(DebuggerBrowsableState.Collapsed)]
-    public ReadOnlySpan<byte> Value => bytes.AsSpan();
-
-    [DebuggerBrowsable(DebuggerBrowsableState.Collapsed)]
-    public string Utf16String => Utf8Helper.ToUtf16(Value);
-
-    protected TomlDottedKey(ReadOnlySpan<byte> value) : this(value.ToArray())
-    {}
-
-    protected TomlDottedKey(byte[] value) : base()
+    private TomlDottedKey(byte[] bytes)
     {
-        bytes = value;
+        Debug.Assert(bytes.Length >= 1 && (TomlStringType)bytes[0] is TomlStringType.Unquoted or TomlStringType.Basic or TomlStringType.Literal);
+        this.bytes = bytes;
     }
 
-    public override bool TryFormat(Span<char> destination, out int charsWritten, ReadOnlySpan<char> format = default, IFormatProvider? provider = null)
+    internal static TomlDottedKey Create(ReadOnlySpan<byte> value, TomlStringType kind)
     {
-        var status = Utf8.ToUtf16(Value, destination, out var bytesRead, out charsWritten, replaceInvalidSequences: false);
-        return status == OperationStatus.Done;
-    }
-
-    public override string ToString(string? format, IFormatProvider? formatProvider) => Utf16String;
-
-    public override bool TryFormat(Span<byte> utf8Destination, out int bytesWritten, ReadOnlySpan<char> format = default, IFormatProvider? provider = null)
-    {
-        if (utf8Destination.Length < Value.Length)
+        if (value.Length == 0)
         {
-            bytesWritten = 0;
-            return false;
+            return new TomlDottedKey(kind switch
+            {
+                TomlStringType.Unquoted => EmptyUnquoted,
+                TomlStringType.Basic => EmptyBasic,
+                _ => EmptyLiteral,
+            });
         }
 
-        Value.TryCopyTo(utf8Destination);
-        bytesWritten = Value.Length;
-        return true;
+        var bytes = new byte[value.Length + 1];
+        bytes[0] = (byte)kind;
+        value.CopyTo(bytes.AsSpan(1));
+        return new TomlDottedKey(bytes);
     }
 
-    public override string ToString() => Utf16String;
+    internal bool IsDefault => bytes is null;
 
-    public override bool Equals(object? obj)
+    internal TomlStringType Kind => (TomlStringType)bytes[0];
+
+    public ReadOnlySpan<byte> ValueSpan
     {
-        if (obj == null) return false;
-
-        return Equals((TomlDottedKey)obj);
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        get => MemoryMarshal.CreateReadOnlySpan(ref Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(bytes), 1), bytes.Length - 1);
     }
 
-    public bool Equals(TomlDottedKey? other)
-    {
-        if (other == null) return false;
-
-        return Equals(other.Value);
-    }
+    public string Utf16String => Utf8Helper.ToUtf16(ValueSpan);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public bool Equals(ReadOnlySpan<byte> other)
-        => Value.SequenceEqual(other);
+    internal void ToTomlString(ref Utf8TomlDocumentWriter writer)
+        => writer.WriteDottedKey(ValueSpan, Kind);
+
+    public override string ToString() => IsDefault ? string.Empty : Utf16String;
+
+    public bool Equals(TomlDottedKey other)
+    {
+        return ReferenceEquals(bytes, other.bytes) || ValueSpan.SequenceEqual(other.ValueSpan);
+    }
+
+    public override bool Equals(object? obj)
+        => obj is TomlDottedKey other && Equals(other);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public int GetHashCodeFast()
-        => ByteArrayHash.ToInt32(Value);
+        => ByteArrayHash.ToInt32(ValueSpan);
 
     public override int GetHashCode()
         => GetHashCodeFast();
 }
 
-internal static class TomlDottedKeyExtensions
+internal readonly struct TomlWriterKey
 {
-    public static string GetJoinName(this ReadOnlySpan<TomlDottedKey> key)
+    private readonly byte[] bytes;
+    private readonly TomlStringType kind;
+
+    internal TomlWriterKey(byte[] bytes, TomlStringType kind)
     {
-        InlineArray4<TomlDottedKey> initialKeys = default;
-        ref InlineArray4<TomlDottedKey> initialKeysRef = ref Unsafe.AsRef(in initialKeys);
-        TempList<TomlDottedKey> keyList = new(initialKeysRef);
+        this.bytes = bytes;
+        this.kind = kind;
+    }
 
-        InlineArray4<(TomlValueState state, int dottedKeyIndex)> initialStates = default;
-        ref InlineArray4<(TomlValueState state, int dottedKeyIndex)> initialStatesRef = ref Unsafe.AsRef(in initialStates);
-        TempList<(TomlValueState state, int dottedKeyIndex)> stateList = new(initialStatesRef);
+    internal void ToTomlString(ref Utf8TomlDocumentWriter writer)
+        => writer.WriteDottedKey(bytes, kind);
+}
 
-        var writer = new Utf8TomlDocumentWriter(new ArrayPoolBufferSource(1024), in keyList, in stateList, false, CsTomlSerializerOptions.Default);
-        try
-        {
-            for (int i = 0; i < key.Length; i++)
-            {
-                key[i].ToTomlString(ref writer);
-                if (i < key.Length - 1)
-                    writer.Write(TomlCodes.Symbol.DOT);
-            }
+internal readonly struct BasicKeyParser : ITomlStringParser<TomlDottedKey>
+{
+    public static TomlDottedKey Parse(ReadOnlySpan<byte> value, TomlTable? mirrorTable)
+    {
+        return mirrorTable.GetKey(value, TomlStringType.Basic);
+    }
+}
 
-            return Utf8Helper.ToUtf16(writer.WrittenSpan);
-        }
-        finally
-        {
-            writer.Dispose();
-        }
+internal readonly struct LiteralKeyParser : ITomlStringParser<TomlDottedKey>
+{
+    public static TomlDottedKey Parse(ReadOnlySpan<byte> value, TomlTable? mirrorTable)
+    {
+        return mirrorTable.GetKey(value, TomlStringType.Literal);
     }
 }

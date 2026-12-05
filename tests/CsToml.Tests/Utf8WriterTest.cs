@@ -200,9 +200,9 @@ internal static class DocumentWriterHelper
 
     public static void WithFixedSpan(Span<byte> destination, bool valueOnly, WriterAction action)
     {
-        InlineArray4<TomlDottedKey> initialKeys = default;
-        ref InlineArray4<TomlDottedKey> initialKeysRef = ref Unsafe.AsRef(in initialKeys);
-        TempList<TomlDottedKey> keyList = new(initialKeysRef);
+        InlineArray4<TomlWriterKey> initialKeys = default;
+        ref InlineArray4<TomlWriterKey> initialKeysRef = ref Unsafe.AsRef(in initialKeys);
+        TempList<TomlWriterKey> keyList = new(initialKeysRef);
 
         InlineArray4<(TomlValueState state, int dottedKeyIndex)> initialStates = default;
         ref InlineArray4<(TomlValueState state, int dottedKeyIndex)> initialStatesRef = ref Unsafe.AsRef(in initialStates);
@@ -214,9 +214,9 @@ internal static class DocumentWriterHelper
 
     public static void WithArrayPool(int initialCapacity, bool valueOnly, WriterAction action)
     {
-        InlineArray4<TomlDottedKey> initialKeys = default;
-        ref InlineArray4<TomlDottedKey> initialKeysRef = ref Unsafe.AsRef(in initialKeys);
-        TempList<TomlDottedKey> keyList = new(initialKeysRef);
+        InlineArray4<TomlWriterKey> initialKeys = default;
+        ref InlineArray4<TomlWriterKey> initialKeysRef = ref Unsafe.AsRef(in initialKeys);
+        TempList<TomlWriterKey> keyList = new(initialKeysRef);
 
         InlineArray4<(TomlValueState state, int dottedKeyIndex)> initialStates = default;
         ref InlineArray4<(TomlValueState state, int dottedKeyIndex)> initialStatesRef = ref Unsafe.AsRef(in initialStates);
@@ -228,9 +228,9 @@ internal static class DocumentWriterHelper
 
     public static long WithBufferWriter(IBufferWriter<byte> bufferWriter, WriterAction action)
     {
-        InlineArray4<TomlDottedKey> initialKeys = default;
-        ref InlineArray4<TomlDottedKey> initialKeysRef = ref Unsafe.AsRef(in initialKeys);
-        TempList<TomlDottedKey> keyList = new(initialKeysRef);
+        InlineArray4<TomlWriterKey> initialKeys = default;
+        ref InlineArray4<TomlWriterKey> initialKeysRef = ref Unsafe.AsRef(in initialKeys);
+        TempList<TomlWriterKey> keyList = new(initialKeysRef);
 
         InlineArray4<(TomlValueState state, int dottedKeyIndex)> initialStates = default;
         ref InlineArray4<(TomlValueState state, int dottedKeyIndex)> initialStatesRef = ref Unsafe.AsRef(in initialStates);

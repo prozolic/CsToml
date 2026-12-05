@@ -45,7 +45,7 @@ public sealed class TupleFormatter<T1, T2> : ITomlValueFormatter<Tuple<T1, T2>?>
             return default!;
         }
 
-        if (rootNode.Value is TomlArray tomlArray)
+        if (rootNode.ValueOrNull is TomlArray tomlArray)
         {
             if (tomlArray.Count != 2)
             {
@@ -92,7 +92,7 @@ public sealed class TupleFormatter<T1, T2, T3> : ITomlValueFormatter<Tuple<T1, T
             return default!;
         }
 
-        if (rootNode.Value is TomlArray tomlArray)
+        if (rootNode.ValueOrNull is TomlArray tomlArray)
         {
             if (tomlArray.Count != 3)
             {
@@ -145,7 +145,7 @@ public sealed class TupleFormatter<T1, T2, T3, T4> : ITomlValueFormatter<Tuple<T
             return default!;
         }
 
-        if (rootNode.Value is TomlArray tomlArray)
+        if (rootNode.ValueOrNull is TomlArray tomlArray)
         {
             if (tomlArray.Count != 4)
             {
@@ -203,7 +203,7 @@ public sealed class TupleFormatter<T1, T2, T3, T4, T5> : ITomlValueFormatter<Tup
             return default!;
         }
 
-        if (rootNode.Value is TomlArray tomlArray)
+        if (rootNode.ValueOrNull is TomlArray tomlArray)
         {
             if (tomlArray.Count != 5)
             {
@@ -265,7 +265,7 @@ public sealed class TupleFormatter<T1, T2, T3, T4, T5, T6> : ITomlValueFormatter
             return default!;
         }
 
-        if (rootNode.Value is TomlArray tomlArray)
+        if (rootNode.ValueOrNull is TomlArray tomlArray)
         {
             if (tomlArray.Count != 6)
             {
@@ -332,7 +332,7 @@ public sealed class TupleFormatter<T1, T2, T3, T4, T5, T6, T7> : ITomlValueForma
             return default!;
         }
 
-        if (rootNode.Value is TomlArray tomlArray)
+        if (rootNode.ValueOrNull is TomlArray tomlArray)
         {
             if (tomlArray.Count != 7)
             {
@@ -405,7 +405,7 @@ public sealed class TupleFormatter<T1, T2, T3, T4, T5, T6, T7, TRest> : ITomlVal
             return default!;
         }
 
-        if (rootNode.Value is TomlArray tomlArray)
+        if (rootNode.ValueOrNull is TomlArray tomlArray)
         {
             if (tomlArray.Count != 8)
             {

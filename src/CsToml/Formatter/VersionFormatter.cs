@@ -14,7 +14,7 @@ internal sealed class VersionFormatter : ITomlValueFormatter<Version?>
             return default;
         }
 
-        if (rootNode.Value is TomlString tomlString)
+        if (rootNode.ValueOrNull is TomlString tomlString)
         {
             if (Version.TryParse(tomlString.Utf16String.AsSpan(), out var version))
             {

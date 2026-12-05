@@ -2,7 +2,6 @@
 using Benchmark.Model;
 using CsToml;
 using System.Text;
-using System.Text.Json;
 using Tomlet;
 using Tomlyn;
 
@@ -12,18 +11,9 @@ public class ClassDeserializationBenchmark
 {
 #pragma warning disable CS8618
     private static string tomlUtf16Text;
-    private static string tomlUtf16TextInSnakeCase;
 #pragma warning restore CS8618
 
-    private readonly Tomlyn.TomlSerializerOptions tomlynOptions = new Tomlyn.TomlSerializerOptions
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower
-    };
-
-    [GlobalSetup]
-    public void GlobalSetup()
-    {
-        tomlUtf16Text = @"
+    internal const string TomlText = @"
 #Benchmark
 
 Str = ""I'm a string. You can quote me. Name\tJos\u00E9\nLocation\tSF.""
@@ -50,32 +40,10 @@ Value =  ""Hammer3""
 
 ";
 
-        tomlUtf16TextInSnakeCase = @"
-#Benchmark
-
-str = ""I'm a string. You can quote me. Name\tJos\u00E9\nLocation\tSF.""
-long = 456789
-float = 3.1415
-boolean = true
-
-local_date_time = 1979-05-27T07:32:00
-offset_date_time = 1979-05-27T07:32:00Z
-
-array = [ ""red"", ""yellow"", ""green"" ]
-
-[table]
-value = ""some string""
-
-[[array_of_table]]
-value =  ""Hammer""
-
-[[array_of_table]]
-value =  ""Hammer2""
-
-[[array_of_table]]
-value =  ""Hammer3""
-
-";
+    [GlobalSetup]
+    public void GlobalSetup()
+    {
+        tomlUtf16Text = TomlText;
     }
 
     [BenchmarkCategory("Benchmark"), Benchmark]
@@ -93,16 +61,16 @@ value =  ""Hammer3""
     }
 
     [BenchmarkCategory("Benchmark"), Benchmark]
-    public TestTomlSerializedObjectInSnakeCase Tomlyn_Deserialize()
+    public TestTomlSerializedObject Tomlyn_Deserialize()
     {
-        var obj = TomlSerializer.Deserialize<TestTomlSerializedObjectInSnakeCase>(tomlUtf16TextInSnakeCase, tomlynOptions)!; // Tomlyn (reflection)
+        var obj = TomlSerializer.Deserialize<TestTomlSerializedObject>(tomlUtf16Text)!; // Tomlyn (reflection)
         return obj;
     }
 
     [BenchmarkCategory("Benchmark"), Benchmark]
-    public TestTomlSerializedObjectInSnakeCase Tomlyn_Deserialize_SourceGenerator()
+    public TestTomlSerializedObject Tomlyn_Deserialize_SourceGenerator()
     {
-        var obj = TomlSerializer.Deserialize(tomlUtf16TextInSnakeCase, TomlynContext.Default.TestTomlSerializedObjectInSnakeCase)!; // Tomlyn (source generator)
+        var obj = TomlSerializer.Deserialize(tomlUtf16Text, TomlynContext.Default.TestTomlSerializedObject)!; // Tomlyn (source generator)
         return obj;
     }
 }

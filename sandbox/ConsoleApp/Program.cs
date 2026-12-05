@@ -206,7 +206,7 @@ var document2 = CsTomlSerializer.Deserialize<TomlDocument>(serializedDocumentTom
     var value = document.RootNode["integers"u8][0];
     var value2 = document!.RootNode["nested_mixed_array"u8][0][1].GetInt64();
     var _ = document!.RootNode["integers"u8].TryGetArray(out var value12);
-    var valu3 = document!.RootNode["Name\\tJos\\u00E9"].GetTomlValue();
+    var valu3 = document!.RootNode["Name\\tJos\\u00E9"].ToString();
 
     var valu4 = document!.RootNode["products"u8][0]["name"u8];
     var valu5 = document!.RootNode["fruit"u8]["apple"u8]["texture"u8]["smooth"u8].GetBool();
