@@ -16,11 +16,11 @@ public class DecimalFloatingPointTest
         => CsTomlSerializer.Deserialize<TomlDocument>(Encoding.UTF8.GetBytes($"v = {tomlValue}\n"));
 
     // Returns the invariant text of the deserialized value, which also exposes its quantum (trailing zeros).
-    private static string GetText<T>(string tomlValue)
+    private static string GetText<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] T>(string tomlValue)
         where T : struct, IDecimalFloatingPointIeee754<T>
         => Deserialize(tomlValue).RootNode["v"].GetValue<T>().ToString(null, CultureInfo.InvariantCulture);
 
-    private static T Get<T>(string tomlValue)
+    private static T Get<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] T>(string tomlValue)
         where T : struct, IDecimalFloatingPointIeee754<T>
         => Deserialize(tomlValue).RootNode["v"].GetValue<T>();
 
@@ -34,7 +34,7 @@ public class DecimalFloatingPointTest
         return Encoding.UTF8.GetString(serialized.ByteSpan);
     }
 
-    private static T RoundTrip<T>(T value)
+    private static T RoundTrip<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] T>(T value)
         where T : struct, IDecimalFloatingPointIeee754<T>
     {
         // The dictionary only carries the value; registering its formatter lets this also run without dynamic code (NativeAOT).
