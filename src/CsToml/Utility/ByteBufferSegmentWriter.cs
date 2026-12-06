@@ -156,26 +156,36 @@ internal sealed class ByteBufferSegmentWriter : IBufferWriter<byte>, IDisposable
 
     public ReadOnlySequence<byte> CreateReadOnlySequence()
     {
-        ByteSequenceSegment startSegment = new ByteSequenceSegment();
-        startSegment.SetRunningIndex(0);
-        startSegment.SetNext(null);
-
-        ByteSequenceSegment endSegment = startSegment;
+        ByteSequenceSegment? startSegment = null;
+        ByteSequenceSegment? endSegment = null;
         foreach (var segment in CollectionsMarshal.AsSpan(segments))
         {
-            if (segment.WrittenSize > 0)
+            Append(ref startSegment, ref endSegment, segment);
+        }
+        Append(ref startSegment, ref endSegment, currentSegment);
+
+        if (startSegment == null)
+        {
+            return ReadOnlySequence<byte>.Empty;
+        }
+
+        return new ReadOnlySequence<byte>(startSegment, 0, endSegment!, endSegment!.Length);
+
+        static void Append(ref ByteSequenceSegment? startSegment, ref ByteSequenceSegment? endSegment, in ByteBufferSegment segment)
+        {
+            if (segment.WrittenSize == 0)
             {
-                startSegment.SetMemory(segment.WrittenMemory);
-                endSegment = startSegment.AddNext();
+                return;
+            }
+
+            if (endSegment == null)
+            {
+                startSegment = endSegment = new ByteSequenceSegment(segment.WrittenMemory);
+            }
+            else
+            {
+                endSegment = endSegment.AddNext(segment.WrittenMemory);
             }
         }
-
-        if (currentSegment.WrittenSize > 0)
-        {
-            startSegment.SetMemory(currentSegment.WrittenMemory);
-            endSegment = startSegment.AddNext();
-        }
-
-        return new ReadOnlySequence<byte>(startSegment, 0, endSegment, endSegment.Length);
     }
 }
