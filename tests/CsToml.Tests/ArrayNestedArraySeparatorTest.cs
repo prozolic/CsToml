@@ -59,7 +59,7 @@ public class ArrayNestedArraySeparatorTest
     [Arguments("t = { a = [[1][2]] }\n", 1)]
     public void MissingCommaBeforeNestedArray_Throws(string toml, int line)
     {
-        ShouldFail(toml, line, NotSeparatedByCommas);
+        ShouldFail(toml, line, NotSeparatedByCommas, Options.TomlSpecVersion100);
         ShouldFail(toml, line, NotSeparatedByCommas, Options.TomlSpecVersion110);
     }
 
@@ -88,7 +88,7 @@ public class ArrayNestedArraySeparatorTest
     [Arguments("x = [1, [2]]\n", "[1, [2]]")]
     public void NestedArraysSeparatedByComma_Parse(string toml, string expected)
     {
-        ShouldParse(toml, expected);
+        ShouldParse(toml, expected, Options.TomlSpecVersion100);
         ShouldParse(toml, expected, Options.TomlSpecVersion110);
     }
 
@@ -98,7 +98,7 @@ public class ArrayNestedArraySeparatorTest
     [Arguments("x = [[1],[2]", "The array is not closed with closing brackets.")]
     public void OtherSeparatorErrors_StillThrow(string toml, string message)
     {
-        ShouldFail(toml, 1, message);
+        ShouldFail(toml, 1, message, Options.TomlSpecVersion100);
         ShouldFail(toml, 1, message, Options.TomlSpecVersion110);
     }
 }

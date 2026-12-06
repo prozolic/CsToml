@@ -159,9 +159,9 @@ public static class TomlSamples
             lt1 = 07:32:00
             lt2 = 00:32:00.999999
 
-            # With the TOML v1.1.0 spec, seconds may be omitted
-            # (enable "Seconds omission in time" in Options):
-            #lt3 = 07:32
+            # TOML v1.1.0 (the default) allows omitting seconds;
+            # with TOML v1.0.0 selected in Options this line is an error:
+            lt3 = 07:32
             """),
 
         new("array", "Array",
@@ -257,7 +257,7 @@ public static class TomlSamples
 
         new("v110", "TOML v1.1.0 features",
             """
-            # Requires the TOML v1.1.0 spec (Options panel).
+            # Requires the TOML v1.1.0 spec (the default; see Options).
             # Enable "Unicode in bare keys" as well to allow the last table.
 
             [strings]

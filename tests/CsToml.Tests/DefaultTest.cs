@@ -571,7 +571,7 @@ odt45 = 1979-05-27T00:32:00.111111-07:00
 "u8;
 
         {
-            var document = CsTomlSerializer.Deserialize<TomlDocument>(toml);
+            var document = CsTomlSerializer.Deserialize<TomlDocument>(toml, Options.TomlSpecVersion100);
             using var serializeText = CsTomlSerializer.Serialize(document!);
 
             using var buffer = Utf8String.CreateWriter(out var writer);
@@ -734,7 +734,7 @@ odt45 = 1979-05-27T00:32.111111-07:00
             var tomlByteArray = toml.ToArray();
             var ctse = Should.Throw<CsTomlSerializeException>(() =>
             {
-                var document = CsTomlSerializer.Deserialize<TomlDocument>(tomlByteArray);
+                var document = CsTomlSerializer.Deserialize<TomlDocument>(tomlByteArray, Options.TomlSpecVersion100);
             });
             ctse.ParseExceptions!.Count.ShouldBe(45);
         }
@@ -765,7 +765,7 @@ odt2 = 1979-05-27T00:32-07:00
     [Test]
     public void ValueType()
     {
-        var document = CsTomlSerializer.Deserialize<TomlDocument>(@"odt1 = 1979-05-27T07:32:00Z"u8);
+        var document = CsTomlSerializer.Deserialize<TomlDocument>(@"odt1 = 1979-05-27T07:32:00Z"u8, Options.TomlSpecVersion100);
         (document!.RootNode["odt1"].ValueType == TomlValueType.OffsetDateTime).ShouldBeTrue();
         document!.RootNode["odt1"].GetDateTimeOffset().ShouldBe(new DateTimeOffset(1979, 5, 27, 7, 32, 0, TimeSpan.Zero));
 
@@ -778,7 +778,7 @@ odt2 = 1979-05-27T00:32-07:00
     public void ValueTypeSecondsOmissionInTime()
     {
         Should.Throw<CsTomlSerializeException>(() => {
-            var document = CsTomlSerializer.Deserialize<TomlDocument>(@"odt1 = 1979-05-27T07:32Z"u8);
+            var document = CsTomlSerializer.Deserialize<TomlDocument>(@"odt1 = 1979-05-27T07:32Z"u8, Options.TomlSpecVersion100);
         });
 
         var document = CsTomlSerializer.Deserialize<TomlDocument>(@"odt1 = 1979-05-27T07:32Z"u8, Options.TomlSpecVersion110);
@@ -819,7 +819,7 @@ ldt23 = 1979-05-27T00:32:00.011111
 ldt24 = 1979-05-27T00:32:00.111111
 "u8;
         {
-            var document = CsTomlSerializer.Deserialize<TomlDocument>(toml);
+            var document = CsTomlSerializer.Deserialize<TomlDocument>(toml, Options.TomlSpecVersion100);
             using var serializeText = CsTomlSerializer.Serialize(document!);
 
             using var buffer = Utf8String.CreateWriter(out var writer);
@@ -919,7 +919,7 @@ ldt24 = 1979-05-27T00:32.111111
             var tomlByteArray = toml.ToArray();
             var ctse = Should.Throw<CsTomlSerializeException>(() =>
             {
-                var document = CsTomlSerializer.Deserialize<TomlDocument>(tomlByteArray);
+                var document = CsTomlSerializer.Deserialize<TomlDocument>(tomlByteArray, Options.TomlSpecVersion100);
             });
             ctse.ParseExceptions!.Count.ShouldBe(24);
         }
@@ -949,7 +949,7 @@ ldt1 = 1979-05-27T07:32
     [Test]
     public void ValueType()
     {
-        var document = CsTomlSerializer.Deserialize<TomlDocument>(@"ldt1 = 1979-05-27T07:32:00"u8);
+        var document = CsTomlSerializer.Deserialize<TomlDocument>(@"ldt1 = 1979-05-27T07:32:00"u8, Options.TomlSpecVersion100);
         (document!.RootNode["ldt1"].ValueType == TomlValueType.LocalDateTime).ShouldBeTrue();
         document!.RootNode["ldt1"].GetDateTime().ShouldBe(new DateTime(1979, 5, 27, 7, 32, 0));
         document!.RootNode["ldt1"].GetDateTime().Kind.ShouldBe(DateTimeKind.Unspecified);
@@ -963,7 +963,7 @@ ldt1 = 1979-05-27T07:32
     public void ValueTypeSecondsOmissionInTime()
     {
         Should.Throw<CsTomlSerializeException>(() => {
-            var document = CsTomlSerializer.Deserialize<TomlDocument>(@"ldt1 = 1979-05-27T07:32"u8);
+            var document = CsTomlSerializer.Deserialize<TomlDocument>(@"ldt1 = 1979-05-27T07:32"u8, Options.TomlSpecVersion100);
         });
 
         var document = CsTomlSerializer.Deserialize<TomlDocument>(@"ldt1 = 1979-05-27T07:32"u8, Options.TomlSpecVersion110);
@@ -984,7 +984,7 @@ ld2 = 1979-01-01
 ld3 = 1979-12-31
 "u8;
         {
-            var document = CsTomlSerializer.Deserialize<TomlDocument>(toml);
+            var document = CsTomlSerializer.Deserialize<TomlDocument>(toml, Options.TomlSpecVersion100);
             using var serializeText = CsTomlSerializer.Serialize(document!);
 
             using var buffer = Utf8String.CreateWriter(out var writer);
@@ -1012,7 +1012,7 @@ ld3 = 1979-12-31
     [Test]
     public void ValueType()
     {
-        var document = CsTomlSerializer.Deserialize<TomlDocument>(@"ld1 = 1979-05-27"u8);
+        var document = CsTomlSerializer.Deserialize<TomlDocument>(@"ld1 = 1979-05-27"u8, Options.TomlSpecVersion100);
         (document!.RootNode["ld1"].ValueType == TomlValueType.LocalDate).ShouldBeTrue();
         document!.RootNode["ld1"].GetDateOnly().ShouldBe(new DateOnly(1979, 5, 27));
 
@@ -1054,7 +1054,7 @@ lt23 = 00:32:00.011111
 lt24 = 00:32:00.111111
 "u8;
         {
-            var document = CsTomlSerializer.Deserialize<TomlDocument>(toml);
+            var document = CsTomlSerializer.Deserialize<TomlDocument>(toml, Options.TomlSpecVersion100);
             using var serializeText = CsTomlSerializer.Serialize(document!);
 
             using var buffer = Utf8String.CreateWriter(out var writer);
@@ -1154,7 +1154,7 @@ lt24 = 00:32.111111
             var tomlByteArray = toml.ToArray();
             var ctse = Should.Throw<CsTomlSerializeException>(() =>
             {
-                var document = CsTomlSerializer.Deserialize<TomlDocument>(tomlByteArray);
+                var document = CsTomlSerializer.Deserialize<TomlDocument>(tomlByteArray, Options.TomlSpecVersion100);
             });
             ctse.ParseExceptions!.Count.ShouldBe(24);
         }
@@ -1183,7 +1183,7 @@ lt1 = 07:32
     [Test]
     public void ValueType()
     {
-        var document = CsTomlSerializer.Deserialize<TomlDocument>(@"lt1 = 07:32:00"u8);
+        var document = CsTomlSerializer.Deserialize<TomlDocument>(@"lt1 = 07:32:00"u8, Options.TomlSpecVersion100);
         (document!.RootNode["lt1"].ValueType == TomlValueType.LocalTime).ShouldBeTrue();
         document!.RootNode["lt1"].GetTimeOnly().ShouldBe(new TimeOnly(7, 32, 0));
 
@@ -1196,7 +1196,7 @@ lt1 = 07:32
     public void ValueTypeSecondsOmissionInTime()
     {
         Should.Throw<CsTomlSerializeException>(() => {
-            var document = CsTomlSerializer.Deserialize<TomlDocument>(@"lt1 = 07:32"u8);
+            var document = CsTomlSerializer.Deserialize<TomlDocument>(@"lt1 = 07:32"u8, Options.TomlSpecVersion100);
         });
 
 

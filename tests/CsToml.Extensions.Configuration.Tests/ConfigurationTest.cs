@@ -126,7 +126,7 @@ name = ""Tom""
 
 "u8;
         var ms = new MemoryStream(toml.ToArray());
-        var conf = new ConfigurationBuilder().AddTomlStream(ms, Options.TomlSpecVersion110).Build();
+        var conf = new ConfigurationBuilder().AddTomlStream(ms, Options.TomlSpecVersion100).Build();
 
         var actual = new Test();
         conf.Bind(actual);

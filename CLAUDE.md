@@ -115,7 +115,7 @@ A third internal constructor takes a fixed `Span<byte>` (neither source active, 
 
 ### Spec versions
 
-`CsTomlSerializerOptions.Spec` defaults to `TomlSpec.Version100`. `Version110` is just a bundle of opt-in flags (`AllowNewlinesInInlineTables`, `AllowTrailingCommaInInlineTables`, `SupportsEscapeSequenceE`/`X`, `AllowSecondsOmissionInTime`). `AllowUnicodeInBareKeys` is an unofficial extension, off in both. Reader code branches on the individual flags — never on a version number.
+`CsTomlSerializerOptions.Spec` defaults to `TomlSpec.Version110`; `Version100` (all flags off) is still supported. `Version110` is just a bundle of flags (`AllowNewlinesInInlineTables`, `AllowTrailingCommaInInlineTables`, `SupportsEscapeSequenceE`/`X`, `AllowSecondsOmissionInTime`). `AllowUnicodeInBareKeys` is an unofficial extension, off in both. Reader code branches on the individual flags — never on a version number.
 
 ### Configuration provider
 

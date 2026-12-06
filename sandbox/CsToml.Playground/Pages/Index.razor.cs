@@ -16,7 +16,7 @@ namespace CsToml.Playground.Pages;
 
 public partial class Index : IDisposable
 {
-    private const string MinimumVersion = "1.0.0";
+    private const string DefaultVersion = "1.1.0";
     private const long MaxFileSize = 1024 * 1024; // 1MB
 
     [AllowNull]
@@ -38,7 +38,7 @@ public partial class Index : IDisposable
     private bool isDarkMode;
     private string outputTab = "json";
     private string mobileView = "code";
-    private string selectedSpec = MinimumVersion;
+    private string selectedSpec = DefaultVersion;
     private string selectedSample = TomlSamples.All[0].Key;
     private string editorTheme = "vs";
     private string? fileUploadError;
@@ -60,7 +60,7 @@ public partial class Index : IDisposable
     protected override void OnInitialized()
     {
         githubUrl = Configuration?["githubUrl"];
-        selectedSpec = Configuration?["defaultTomlVersion"] ?? MinimumVersion;
+        selectedSpec = Configuration?["defaultTomlVersion"] ?? DefaultVersion;
         ApplySpecPreset();
 
         var assembly = typeof(CsTomlSerializer).Assembly;
@@ -322,7 +322,7 @@ public partial class Index : IDisposable
 
     private async Task OnSpecChangedAsync(string? value)
     {
-        selectedSpec = value ?? MinimumVersion;
+        selectedSpec = value ?? DefaultVersion;
         ApplySpecPreset();
         await ValidateAsync();
     }
@@ -341,14 +341,6 @@ public partial class Index : IDisposable
     private CsTomlSerializerOptions CreateSerializerOptions()
     {
         // The feature toggles are always effective; the spec selector only presets them.
-        var anyFeatureEnabled = allowUnicodeInBareKeys || allowNewlinesInInlineTables
-            || allowTrailingCommaInInlineTables || allowSecondsOmissionInTime
-            || supportsEscapeSequenceE || supportsEscapeSequenceX;
-        if (!anyFeatureEnabled)
-        {
-            return CsTomlSerializerOptions.Default;
-        }
-
         return CsTomlSerializerOptions.Default with
         {
             Spec = new()

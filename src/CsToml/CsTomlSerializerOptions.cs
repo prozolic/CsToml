@@ -33,7 +33,7 @@ public record CsTomlSerializerOptions(ITomlValueFormatterResolver Resolver)
 
     public SerializeOptions SerializeOptions { get; init; } = new();
 
-    public TomlSpec Spec { get; init; } = TomlSpec.Version100;
+    public TomlSpec Spec { get; init; } = TomlSpec.Version110;
 
     public int MaxDepth
     {
