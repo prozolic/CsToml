@@ -128,58 +128,10 @@ internal sealed partial class TomlLocalTime(TimeOnly value) : TomlValue
     {
         var hour = TomlCodes.Number.ParseDecimal(bytes[0]) * 10 + TomlCodes.Number.ParseDecimal(bytes[1]);
         var minute = TomlCodes.Number.ParseDecimal(bytes[3]) * 10 + TomlCodes.Number.ParseDecimal(bytes[4]);
-        var second = 0;
-
-        // millisecond and microsecond is 0 ~ 999
-        // https://learn.microsoft.com/en-us/dotnet/api/system.datetime.-ctor?view=net-8.0#system-datetime-ctor(system-int32-system-int32-system-int32-system-int32-system-int32-system-int32-system-int32-system-int32)
-        var millisecond = 0;
-        var microsecond = 0;
-        if (bytes.Length > 5 && TomlCodes.IsDot(bytes[5]))
-        {
-            if (bytes.Length == 7)
-            {
-                millisecond = TomlCodes.Number.ParseDecimal(bytes[6]) * 100;
-            }
-            else if (bytes.Length == 8)
-            {
-                millisecond += TomlCodes.Number.ParseDecimal(bytes[6]) * 100;
-                millisecond += TomlCodes.Number.ParseDecimal(bytes[7]) * 10;
-            }
-            else if (bytes.Length == 9)
-            {
-                millisecond += TomlCodes.Number.ParseDecimal(bytes[6]) * 100;
-                millisecond += TomlCodes.Number.ParseDecimal(bytes[7]) * 10;
-                millisecond += TomlCodes.Number.ParseDecimal(bytes[8]);
-            }
-            else if (bytes.Length == 10)
-            {
-                millisecond += TomlCodes.Number.ParseDecimal(bytes[6]) * 100;
-                millisecond += TomlCodes.Number.ParseDecimal(bytes[7]) * 10;
-                millisecond += TomlCodes.Number.ParseDecimal(bytes[8]);
-                microsecond += TomlCodes.Number.ParseDecimal(bytes[9]) * 100;
-            }
-            else if (bytes.Length == 11)
-            {
-                millisecond += TomlCodes.Number.ParseDecimal(bytes[6]) * 100;
-                millisecond += TomlCodes.Number.ParseDecimal(bytes[7]) * 10;
-                millisecond += TomlCodes.Number.ParseDecimal(bytes[8]);
-                microsecond += TomlCodes.Number.ParseDecimal(bytes[9]) * 100;
-                microsecond += TomlCodes.Number.ParseDecimal(bytes[10]) * 10;
-            }
-            else if (bytes.Length >= 12)
-            {
-                millisecond += TomlCodes.Number.ParseDecimal(bytes[6]) * 100;
-                millisecond += TomlCodes.Number.ParseDecimal(bytes[7]) * 10;
-                millisecond += TomlCodes.Number.ParseDecimal(bytes[8]);
-                microsecond += TomlCodes.Number.ParseDecimal(bytes[9]) * 100;
-                microsecond += TomlCodes.Number.ParseDecimal(bytes[10]) * 10;
-                microsecond += TomlCodes.Number.ParseDecimal(bytes[11]);
-            }
-        }
 
         try
         {
-            return new TimeOnly(hour, minute, second, millisecond, microsecond);
+            return new TimeOnly(hour, minute);
         }
         catch (ArgumentOutOfRangeException e)
         {

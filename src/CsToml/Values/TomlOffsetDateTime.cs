@@ -181,58 +181,12 @@ internal sealed partial class TomlOffsetDateTime(DateTimeOffset value) : TomlVal
 
         var hour = TomlCodes.Number.ParseDecimal(bytes[11]) * 10 + TomlCodes.Number.ParseDecimal(bytes[12]);
         var minute = TomlCodes.Number.ParseDecimal(bytes[14]) * 10 + TomlCodes.Number.ParseDecimal(bytes[15]);
-        var second = 0;
-
-        // millisecond and microsecond is 0 ~ 999
-        // https://learn.microsoft.com/en-us/dotnet/api/system.datetime.-ctor?view=net-8.0#system-datetime-ctor(system-int32-system-int32-system-int32-system-int32-system-int32-system-int32-system-int32-system-int32)
-        var millisecond = 0;
-        var microsecond = 0;
-
-        if (bytes.Length == 18)
-        {
-            millisecond = TomlCodes.Number.ParseDecimal(bytes[17]) * 100;
-        }
-        else if (bytes.Length == 19)
-        {
-            millisecond += TomlCodes.Number.ParseDecimal(bytes[17]) * 100;
-            millisecond += TomlCodes.Number.ParseDecimal(bytes[18]) * 10;
-        }
-        else if (bytes.Length == 20)
-        {
-            millisecond += TomlCodes.Number.ParseDecimal(bytes[17]) * 100;
-            millisecond += TomlCodes.Number.ParseDecimal(bytes[18]) * 10;
-            millisecond += TomlCodes.Number.ParseDecimal(bytes[19]);
-        }
-        else if (bytes.Length == 21)
-        {
-            millisecond += TomlCodes.Number.ParseDecimal(bytes[17]) * 100;
-            millisecond += TomlCodes.Number.ParseDecimal(bytes[18]) * 10;
-            millisecond += TomlCodes.Number.ParseDecimal(bytes[19]);
-            microsecond += TomlCodes.Number.ParseDecimal(bytes[20]) * 100;
-        }
-        else if (bytes.Length == 22)
-        {
-            millisecond += TomlCodes.Number.ParseDecimal(bytes[17]) * 100;
-            millisecond += TomlCodes.Number.ParseDecimal(bytes[18]) * 10;
-            millisecond += TomlCodes.Number.ParseDecimal(bytes[19]);
-            microsecond += TomlCodes.Number.ParseDecimal(bytes[20]) * 100;
-            microsecond += TomlCodes.Number.ParseDecimal(bytes[21]) * 10;
-        }
-        else if (bytes.Length >= 23)
-        {
-            millisecond += TomlCodes.Number.ParseDecimal(bytes[17]) * 100;
-            millisecond += TomlCodes.Number.ParseDecimal(bytes[18]) * 10;
-            millisecond += TomlCodes.Number.ParseDecimal(bytes[19]);
-            microsecond += TomlCodes.Number.ParseDecimal(bytes[20]) * 100;
-            microsecond += TomlCodes.Number.ParseDecimal(bytes[21]) * 10;
-            microsecond += TomlCodes.Number.ParseDecimal(bytes[22]);
-        }
 
         if (offsetBytes.Length == 1 && offsetBytes[0] == TomlCodes.Alphabet.Z || offsetBytes[0] == TomlCodes.Alphabet.z)
         {
             try
             {
-                return new DateTimeOffset(year, month, day, hour, minute, second, millisecond, microsecond, TimeSpan.Zero);
+                return new DateTimeOffset(year, month, day, hour, minute, 0, TimeSpan.Zero);
             }
             catch (ArgumentOutOfRangeException e)
             {
@@ -247,7 +201,7 @@ internal sealed partial class TomlOffsetDateTime(DateTimeOffset value) : TomlVal
 
             try
             {
-                return new DateTimeOffset(year, month, day, hour, minute, second, millisecond, microsecond, offset);
+                return new DateTimeOffset(year, month, day, hour, minute, 0, offset);
             }
             catch (ArgumentOutOfRangeException e)
             {
@@ -257,7 +211,7 @@ internal sealed partial class TomlOffsetDateTime(DateTimeOffset value) : TomlVal
         }
         try
         {
-            return new DateTimeOffset(year, month, day, hour, minute, second, millisecond, microsecond, TimeSpan.Zero);
+            return new DateTimeOffset(year, month, day, hour, minute, 0, TimeSpan.Zero);
         }
         catch (ArgumentOutOfRangeException e)
         {
