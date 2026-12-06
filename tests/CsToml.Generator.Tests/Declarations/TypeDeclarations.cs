@@ -539,6 +539,23 @@ internal partial class TypeDictionaryArrayOfTable
 }
 
 [TomlSerializedObject]
+internal partial class TypeObjectValue
+{
+    [TomlValueOnSerialized]
+    public object Value { get; set; }
+
+    [TomlValueOnSerialized]
+    public int Number { get; set; }
+}
+
+[TomlSerializedObject]
+internal partial class TypeObjectValueArrayOfTable
+{
+    [TomlValueOnSerialized]
+    public List<TypeObjectValue> Items { get; set; }
+}
+
+[TomlSerializedObject]
 internal partial class TypeAlias
 {
     [TomlValueOnSerialized(AliasName = "alias")]

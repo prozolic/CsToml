@@ -482,11 +482,13 @@ partial {{typeMeta.TypeKeyword}} {{typeMeta.DeclarationTypeName}} : ITomlSeriali
                 case TomlSerializationKind.Primitive:
                 case TomlSerializationKind.PrimitiveCollection:
                 case TomlSerializationKind.Enum:
+                    GenerateSerializePrimitivePart(builder, member, indent);
+                    break;
                 case TomlSerializationKind.Struct:
                 case TomlSerializationKind.Class:
                 case TomlSerializationKind.Interface:
                 case TomlSerializationKind.Object:
-                    GenerateSerializePrimitivePart(builder, member, indent);
+                    GenerateSerializeInlineValuePart(builder, member, indent);
                     break;
                 case TomlSerializationKind.TomlSerializedObjectArray:
                 case TomlSerializationKind.TomlSerializedObjectCollection:
@@ -530,6 +532,23 @@ partial {{typeMeta.TypeKeyword}} {{typeMeta.DeclarationTypeName}} : ITomlSeriali
         {{indent}}{{writeKeyMethod}};
         {{indent}}writer.WriteEqual();
         {{indent}}{{formatterAccess}}.Serialize(ref writer, target.{{propertyName}}, options);
+        {{indent}}writer.EndKeyValue(lastValue_{{propertyName}});
+""");
+    }
+
+    private void GenerateSerializeInlineValuePart(StringBuilder builder, TomlValueOnSerializedData tomlValueOnSerializedData, string indent)
+    {
+        var propertyName = tomlValueOnSerializedData.DefinedName;
+        var accessName = tomlValueOnSerializedData.CanAliasName ? tomlValueOnSerializedData.AliasName : propertyName;
+        var formatterAccess = GetFormatterAccess(tomlValueOnSerializedData);
+        var writeKeyMethod = GetWriteKeyMethod(accessName);
+
+        builder.AppendLine($$"""
+        {{indent}}{{writeKeyMethod}};
+        {{indent}}writer.WriteEqual();
+        {{indent}}writer.BeginCurrentState(TomlValueState.ArrayOfTable);
+        {{indent}}{{formatterAccess}}.Serialize(ref writer, target.{{propertyName}}, options);
+        {{indent}}writer.EndCurrentState();
         {{indent}}writer.EndKeyValue(lastValue_{{propertyName}});
 """);
     }
