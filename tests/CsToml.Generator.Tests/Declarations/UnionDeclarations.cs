@@ -162,6 +162,30 @@ public struct FirstWinsUnion
     public object? Value => _value;
 }
 
+[TomlUnion<List<CyclicUnionB>>]
+[Union]
+public struct CyclicUnionA
+{
+    private readonly object? _value;
+
+    public CyclicUnionA(List<CyclicUnionB> value) => _value = value;
+    public CyclicUnionA(long value) => _value = value;
+
+    public object? Value => _value;
+}
+
+[TomlUnion<List<CyclicUnionA>>]
+[Union]
+public struct CyclicUnionB
+{
+    private readonly object? _value;
+
+    public CyclicUnionB(List<CyclicUnionA> value) => _value = value;
+    public CyclicUnionB(long value) => _value = value;
+
+    public object? Value => _value;
+}
+
 [TomlSerializedObject]
 public partial class UnionHolder
 {

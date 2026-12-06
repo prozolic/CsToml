@@ -1025,6 +1025,7 @@ partial {{typeMeta.TypeKeyword}} {{typeMeta.DeclarationTypeName}} : ITomlSeriali
 #pragma warning disable CS8604 // Possible null reference argument for parameter.
 #pragma warning disable CS8619 // Possible null reference assignment fix.
 #pragma warning disable CS8620 // Argument cannot be used for parameter due to differences in the nullability of reference types.
+#pragma warning disable CS8631 // The type cannot be used as type parameter in the generic type or method. Nullability of type argument doesn't match constraint type.
 
 using CsToml;
 using CsToml.Error;
@@ -1100,8 +1101,9 @@ using CsToml.Formatter.Resolver;
         public static void Register()
         {
             if (TomlValueFormatterResolver.IsRegistered<{{meta.FullTypeName}}>()) return;
-            TomlValueFormatterResolver.Register<{{meta.FullTypeName}}>(Instance);
-{{dependencyBlock}}        }
+            if (!TomlValueFormatterResolver.BeginRegistration<{{meta.FullTypeName}}>()) return;
+{{dependencyBlock}}            TomlValueFormatterResolver.Register<{{meta.FullTypeName}}>(Instance);
+        }
 
 """;
     }
