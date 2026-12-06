@@ -101,7 +101,7 @@ public class InlineTableCommentTest
     [Arguments("a = {b = 1,}\n")]
     public void Spec100_Throws(string toml)
     {
-        ShouldFail(toml, null).ParseExceptions!.First().LineNumber.ShouldBe(1);
+        ShouldFail(toml, Options.TomlSpecVersion100).ParseExceptions!.First().LineNumber.ShouldBe(1);
     }
 
     [Test]

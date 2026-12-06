@@ -22,8 +22,8 @@ For more information about TOML, visit the official website at [https://toml.io/
 
 CsToml has the following features.
 
-- It complies with [TOML v1.0.0](https://toml.io/en/v1.0.0) by default.
-- [TOML v1.1.0](https://toml.io/en/v1.1.0) is also supported as an optional feature.
+- It complies with [TOML v1.1.0](https://toml.io/en/v1.1.0) by default.
+- [TOML v1.0.0](https://toml.io/en/v1.0.0) is also supported as an option.
 - .NET 10, .NET 11 are supported.
 - Parsing is performed using byte sequences instead of `string`.
 - Byte sequences are processed directly by the API defined in `System.Buffers`(`IBufferWriter<byte>`,`ReadOnlySequence<byte>`), resulting in small memory allocation and fast performance.
@@ -892,7 +892,7 @@ var serializedTomlText = Encoding.UTF8.GetString(serializedText.ByteSpan);
 
 #### Spec
 
-`Spec` can enable features in TOML v1.1.0.
+`Spec` selects the TOML specification. The default is `TomlSpec.Version110`; use `TomlSpec.Version100` for TOML v1.0.0.
 For more information, please click [TOML v1.1.0 features overview](#toml-v110-features-overview).
 
 #### MaxDepth
@@ -1602,29 +1602,27 @@ var dict = document.ToDictionary<object, object>();
 TOML v1.1.0 features overview
 ---
 
-Each feature in TOML v1.1.0 can be enabled individually or by using `TomlSpec.Version110` from `CsTomlSerializerOptions.Spec`.
+TOML v1.1.0 is the default (`TomlSpec.Version110`), so all of the following features are enabled with `CsTomlSerializerOptions.Default`.
+To parse strictly as TOML v1.0.0, use `TomlSpec.Version100`. Each feature can also be enabled individually.
 
 ```csharp
-// using TomlSpec.Version110
-var v110Options = CsTomlSerializerOptions.Default with
+// TOML v1.0.0
+var options = CsTomlSerializerOptions.Default with
 {
-    Spec = TomlSpec.Version110
+    Spec = TomlSpec.Version100
 };
 
-// Or enable features individually
-var v110Options = CsTomlSerializerOptions.Default with
+// Or enable features individually (features that are not set stay disabled)
+var options = CsTomlSerializerOptions.Default with
 {
     Spec = new ()
     {
-        AllowNewlinesInInlineTables = true,
         AllowTrailingCommaInInlineTables = true,
         AllowSecondsOmissionInTime = true,
-        SupportsEscapeSequenceE = true,
-        SupportsEscapeSequenceX = true,
     }
 };
 
-var document = CsTomlSerializer.Deserialize<TomlDocument>(tomlText, v110Options);
+var document = CsTomlSerializer.Deserialize<TomlDocument>(tomlText, options);
 ```
 
 ### AllowNewlinesInInlineTables
@@ -1682,6 +1680,14 @@ Unofficial extension features overview
 
 This is an *unofficial extension* to the TOML specification and may not be supported by all TOML parsers.
 Each feature can be enabled individually via `CsTomlSerializerOptions.Spec`.
+Because `new TomlSpec { ... }` starts with every feature disabled, use `with` on `TomlSpec.Version110` to keep the TOML v1.1.0 features.
+
+```csharp
+var options = CsTomlSerializerOptions.Default with
+{
+    Spec = TomlSpec.Version110 with { AllowUnicodeInBareKeys = true }
+};
+```
 
 ### AllowUnicodeInBareKeys
 

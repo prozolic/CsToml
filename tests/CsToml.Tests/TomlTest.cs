@@ -47,7 +47,7 @@ public class TomlTest
     public void ValidTestV100(string tomlFile, string jsonFile)
     {
         Should.NotThrow(() => {
-            var document = CsTomlFileSerializer.Deserialize<TomlDocument>(FullPath(tomlFile));
+            var document = CsTomlFileSerializer.Deserialize<TomlDocument>(FullPath(tomlFile), Options.TomlSpecVersion100);
 
             var jsonNode = JsonNode.Parse(File.ReadAllText(FullPath(jsonFile)))!;
             var tomlDocumentJsonNode = document!.ToJsonObject();
@@ -71,7 +71,7 @@ public class TomlTest
     public void InvalidTestV100(string tomlFile)
     {
         Should.Throw<CsTomlSerializeException>(() => {
-            var document = CsTomlFileSerializer.Deserialize<TomlDocument>(FullPath(tomlFile));
+            var document = CsTomlFileSerializer.Deserialize<TomlDocument>(FullPath(tomlFile), Options.TomlSpecVersion100);
         }, $"TomlFile:{tomlFile}");
     }
 
@@ -88,7 +88,7 @@ public class TomlTest
     {
         Should.NotThrow(() => {
             using var fs = new FileStream(FullPath(tomlFile), FileMode.Open, FileAccess.Read);
-            var document = CsTomlSerializer.Deserialize<TomlDocument>(fs);
+            var document = CsTomlSerializer.Deserialize<TomlDocument>(fs, Options.TomlSpecVersion100);
 
             var jsonNode = JsonNode.Parse(File.ReadAllText(FullPath(jsonFile)))!;
             var tomlDocumentJsonNode = document!.ToJsonObject();
@@ -102,7 +102,7 @@ public class TomlTest
         var task = Should.NotThrowAsync(async () =>
         {
             using var fs = new FileStream(FullPath(tomlFile), FileMode.Open, FileAccess.Read);
-            var document = await CsTomlSerializer.DeserializeAsync<TomlDocument>(fs);
+            var document = await CsTomlSerializer.DeserializeAsync<TomlDocument>(fs, Options.TomlSpecVersion100);
 
             var jsonNode = JsonNode.Parse(File.ReadAllText(FullPath(jsonFile)))!;
             var tomlDocumentJsonNode = document!.ToJsonObject();
@@ -117,7 +117,7 @@ public class TomlTest
     {
         Should.Throw<CsTomlSerializeException>(() => {
             using var fs = new FileStream(FullPath(tomlFile), FileMode.Open, FileAccess.Read);
-            var document = CsTomlSerializer.Deserialize<TomlDocument>(fs);
+            var document = CsTomlSerializer.Deserialize<TomlDocument>(fs, Options.TomlSpecVersion100);
         }, $"TomlFile:{tomlFile}");
     }
 
@@ -126,9 +126,9 @@ public class TomlTest
     {
         Should.NotThrow(() =>
         {
-            var documentA = CsTomlFileSerializer.Deserialize<TomlDocument>(FullPath(tomlFile));
-            using var result = CsTomlSerializer.Serialize(documentA);
-            var documentB = CsTomlSerializer.Deserialize<TomlDocument>(result.ByteSpan);
+            var documentA = CsTomlFileSerializer.Deserialize<TomlDocument>(FullPath(tomlFile), Options.TomlSpecVersion100);
+            using var result = CsTomlSerializer.Serialize(documentA, Options.TomlSpecVersion100);
+            var documentB = CsTomlSerializer.Deserialize<TomlDocument>(result.ByteSpan, Options.TomlSpecVersion100);
 
             var jsonNode = JsonNode.Parse(File.ReadAllText(FullPath(jsonFile)))!;
             var actualJsonNode = documentB!.ToJsonObject();

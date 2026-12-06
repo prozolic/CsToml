@@ -259,7 +259,7 @@ public class ReaderEdgeCaseTest
     [Arguments("x = 1985-06-18T17:04:07.5+09\n")]
     public void OffsetDateTime_MalformedOffset_Throws(string toml)
     {
-        ShouldFail(toml);
+        ShouldFail(toml, Options.TomlSpecVersion100);
         ShouldFail(toml, Options.TomlSpecVersion110);
     }
 
@@ -334,7 +334,7 @@ public class ReaderEdgeCaseTest
     [Arguments("t = { a = # c\n1 }\n")]
     public void InlineTable_CommentBeforeValue_Throws(string toml)
     {
-        ShouldFail(toml);
+        ShouldFail(toml, Options.TomlSpecVersion100);
         ShouldFail(toml, Options.TomlSpecVersion110);
     }
 
@@ -393,7 +393,7 @@ public class ReaderEdgeCaseTest
     [Arguments("x = 07:32:00.\n")]
     public void DateTime_FractionWithoutDigits_Throws(string toml)
     {
-        ShouldFail(toml);
+        ShouldFail(toml, Options.TomlSpecVersion100);
         ShouldFail(toml, Options.TomlSpecVersion110);
     }
 
@@ -645,7 +645,7 @@ public class ReaderEdgeCaseTest
     [Arguments("x = '''\r\rabc'''\n")]
     public void MultiLineString_BareCrAfterOpeningDelimiter_Throws(string toml)
     {
-        ShouldFail(toml);
+        ShouldFail(toml, Options.TomlSpecVersion100);
         ShouldFail(toml, Options.TomlSpecVersion110);
     }
 
