@@ -360,6 +360,20 @@ public class UnionTest
     }
 
     [Test]
+    public void RoundTripMutuallyPinnedUnionsWithManualRegistration()
+    {
+        global::CsToml.Generated.CsToml.Generator.Tests.CyclicUnionAFormatter.Register();
+
+        var value = new CyclicUnionA(new List<CyclicUnionB> { new CyclicUnionB(new List<CyclicUnionA>()) });
+        using var bytes = CsTomlSerializer.SerializeValueType(value);
+        Encoding.UTF8.GetString(bytes.ByteSpan).ShouldBe("[ [ ] ]");
+
+        var deserialized = CsTomlSerializer.DeserializeValueType<CyclicUnionA>(bytes.ByteSpan);
+        var inner = deserialized.Value.ShouldBeOfType<List<CyclicUnionB>>().ShouldHaveSingleItem();
+        inner.Value.ShouldBeOfType<List<CyclicUnionA>>().ShouldBeEmpty();
+    }
+
+    [Test]
     public void RegistrationIsFirstWins()
     {
         TomlValueFormatterResolver.Register<FirstWinsUnion>(new FirstWinsMarkerFormatter());
