@@ -586,3 +586,39 @@ public class TypeArrayOfTables3Test
         }
     }
 }
+
+public class TypeDictionaryArrayOfTableTest
+{
+    [Test]
+    public void SerializeWithArrayHeaderOption()
+    {
+        var type = new TypeDictionaryArrayOfTable()
+        {
+            Name = "Maps",
+            Maps = [
+                new Dictionary<string, int>() { ["a"] = 1, ["b"] = 2 },
+                new Dictionary<string, int>() { ["c"] = 3 },
+            ]
+        };
+
+        using var bytes = CsTomlSerializer.Serialize(type, Option.ArrayHeader);
+        using var buffer = Utf8String.CreateWriter(out var writer);
+        writer.AppendLine("Name = \"Maps\"");
+        writer.AppendLine("[[Maps]]");
+        writer.AppendLine("a = 1");
+        writer.AppendLine("b = 2");
+        writer.AppendLine();
+        writer.AppendLine("[[Maps]]");
+        writer.AppendLine("c = 3");
+        writer.AppendLine();
+        writer.Flush();
+
+        bytes.ByteSpan.ToArray().ShouldBe(buffer.ToArray());
+
+        var deserialized = CsTomlSerializer.Deserialize<TypeDictionaryArrayOfTable>(bytes.ByteSpan);
+        deserialized.Name.ShouldBe("Maps");
+        deserialized.Maps.Count.ShouldBe(2);
+        deserialized.Maps[0].ShouldBe(type.Maps[0]);
+        deserialized.Maps[1].ShouldBe(type.Maps[1]);
+    }
+}

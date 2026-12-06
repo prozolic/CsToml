@@ -61,7 +61,11 @@ public abstract class DictionaryBaseFormatter<TKey, TValue, TDictionary, TMediat
 
         var applyHeaderStyle = options.SerializeOptions.TableStyle == TomlTableStyle.Header && (writer.State == TomlValueState.Default || writer.State == TomlValueState.Table);
         if (!writer.IsRoot)
-            writer.BeginCurrentState(applyHeaderStyle ? TomlValueState.Table : TomlValueState.ArrayOfTable);
+        {
+            var state = writer.State == TomlValueState.ArrayOfTableForMulitiLine ? TomlValueState.ArrayOfTableForMulitiLine
+                : applyHeaderStyle ? TomlValueState.Table : TomlValueState.ArrayOfTable;
+            writer.BeginCurrentState(state);
+        }
 
         KeyValuePair<TKey, TValue> current;
         var enumerator = applyHeaderStyle ? target.OrderBy(x => x.Value is IDictionary).GetEnumerator() : target.GetEnumerator();
