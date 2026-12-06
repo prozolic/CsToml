@@ -2739,10 +2739,6 @@ internal ref struct CsTomlReader
         {
             if (bytes[^1] == TomlCodes.Alphabet.Z || bytes[^1] == TomlCodes.Alphabet.z)
             {
-                if (spec.AllowSecondsOmissionInTime && TomlCodes.IsDot(bytes[16]))
-                {
-                    return ReadOffsetDateTimeToOmitSeconds(bytes);
-                }
                 return ReadOffsetDateTime(bytes);
             }
             else if (TomlCodes.IsDot(bytes[19]))
@@ -2758,20 +2754,6 @@ internal ref struct CsTomlReader
                     return ReadOffsetDateTimeByNumber(bytes);
                 }
             }
-            else if (spec.AllowSecondsOmissionInTime && TomlCodes.IsDot(bytes[16]))
-            {
-                var index = 17;
-                while ((uint)index < (uint)bytes.Length)
-                {
-                    var c = bytes[index++];
-                    if (TomlCodes.IsPlusOrMinusSign(c)) break;
-                }
-                if (index < bytes.Length)
-                {
-                    return ReadOffsetDateTimeByNumberToOmitSeconds(bytes);
-                }
-                return ReadLocalDateTimeToOmitSeconds(bytes);
-            }
             else if (TomlCodes.IsPlusOrMinusSign(bytes[19]))
             {
                 return ReadOffsetDateTimeByNumber(bytes);
@@ -2783,20 +2765,6 @@ internal ref struct CsTomlReader
             if (bytes[^1] == TomlCodes.Alphabet.Z || bytes[^1] == TomlCodes.Alphabet.z)
             {
                 return ReadOffsetDateTimeToOmitSeconds(bytes);
-            }
-            else if (TomlCodes.IsDot(bytes[16]))
-            {
-                var index = 17;
-                while ((uint)index < (uint)bytes.Length)
-                {
-                    var c = bytes[index++];
-                    if (TomlCodes.IsPlusOrMinusSign(c)) break;
-                }
-                if ((uint)index < (uint)bytes.Length)
-                {
-                    return ReadOffsetDateTimeByNumberToOmitSeconds(bytes);
-                }
-                return ReadLocalDateTimeToOmitSeconds(bytes);
             }
             else if (TomlCodes.IsPlusOrMinusSign(bytes[16]))
             {
@@ -2866,7 +2834,7 @@ internal ref struct CsTomlReader
 
     private TomlLocalDateTime ReadLocalDateTimeToOmitSeconds(ReadOnlySpan<byte> bytes)
     {
-        if (bytes.Length < TomlCodes.DateTime.LocalDateTimeOptionFormatLength)
+        if (bytes.Length != TomlCodes.DateTime.LocalDateTimeOptionFormatLength)
             ExceptionHelper.ThrowIncorrectTomlLocalDateTimeFormat();
 
         if (!TomlCodes.IsNumber(bytes[0])) ExceptionHelper.ThrowIncorrectTomlLocalDateTimeFormat();
@@ -2888,20 +2856,6 @@ internal ref struct CsTomlReader
         if (!TomlCodes.IsColon(bytes[13])) ExceptionHelper.ThrowIncorrectTomlLocalDateTimeFormat();
         if (!TomlCodes.IsNumber(bytes[14])) ExceptionHelper.ThrowIncorrectTomlLocalDateTimeFormat();
         if (!TomlCodes.IsNumber(bytes[15])) ExceptionHelper.ThrowIncorrectTomlLocalDateTimeFormat();
-
-        if (bytes.Length > TomlCodes.DateTime.LocalDateTimeOptionFormatLength)
-        {
-            if (!TomlCodes.IsDot(bytes[16])) ExceptionHelper.ThrowIncorrectTomlLocalDateTimeFormat();
-
-            var dot = true;
-            var index = 17;
-            while (index < bytes.Length)
-            {
-                if (!TomlCodes.IsNumber(bytes[index++])) ExceptionHelper.ThrowIncorrectTomlLocalDateTimeFormat();
-                dot = false;
-            }
-            if (dot) ExceptionHelper.ThrowIncorrectTomlLocalDateTimeFormat();
-        }
 
         return TomlLocalDateTime.ParseToOmitSeconds(bytes);
     }
@@ -2938,24 +2892,14 @@ internal ref struct CsTomlReader
                 ExceptionHelper.ThrowIncorrectTomlLocalTimeFormat();
             }
 
+            if (bytes.Length != TomlCodes.DateTime.LocalTimeOptionFormatLength)
+                ExceptionHelper.ThrowIncorrectTomlLocalTimeFormat();
+
             if (!TomlCodes.IsNumber(bytes[0])) ExceptionHelper.ThrowIncorrectTomlLocalTimeFormat();
             if (!TomlCodes.IsNumber(bytes[1])) ExceptionHelper.ThrowIncorrectTomlLocalTimeFormat();
             if (!TomlCodes.IsColon(bytes[2])) ExceptionHelper.ThrowIncorrectTomlLocalTimeFormat();
             if (!TomlCodes.IsNumber(bytes[3])) ExceptionHelper.ThrowIncorrectTomlLocalTimeFormat();
             if (!TomlCodes.IsNumber(bytes[4])) ExceptionHelper.ThrowIncorrectTomlLocalTimeFormat();
-
-            if (bytes.Length > TomlCodes.DateTime.LocalTimeOptionFormatLength)
-            {
-                if (!TomlCodes.IsDot(bytes[5])) ExceptionHelper.ThrowIncorrectTomlLocalTimeFormat();
-                var index = 6;
-                var dot = true;
-                while (index < bytes.Length)
-                {
-                    if (!TomlCodes.IsNumber(bytes[index++])) ExceptionHelper.ThrowIncorrectTomlLocalTimeFormat();
-                    dot = false;
-                }
-                if (dot) ExceptionHelper.ThrowIncorrectTomlLocalTimeFormat();
-            }
 
             return TomlLocalTime.ParseToOmitSeconds(bytes);
         }
@@ -2965,42 +2909,24 @@ internal ref struct CsTomlReader
         if (!TomlCodes.IsColon(bytes[2])) ExceptionHelper.ThrowIncorrectTomlLocalTimeFormat();
         if (!TomlCodes.IsNumber(bytes[3])) ExceptionHelper.ThrowIncorrectTomlLocalTimeFormat();
         if (!TomlCodes.IsNumber(bytes[4])) ExceptionHelper.ThrowIncorrectTomlLocalTimeFormat();
+        if (!TomlCodes.IsColon(bytes[5])) ExceptionHelper.ThrowIncorrectTomlLocalTimeFormat();
+        if (!TomlCodes.IsNumber(bytes[6])) ExceptionHelper.ThrowIncorrectTomlLocalTimeFormat();
+        if (!TomlCodes.IsNumber(bytes[7])) ExceptionHelper.ThrowIncorrectTomlLocalTimeFormat();
 
-        if (TomlCodes.IsDot(bytes[5]))
+        if (bytes.Length > TomlCodes.DateTime.LocalTimeFormatLength)
         {
-            // allow seconds omission from TOML v1.1.0
-            if (!spec.AllowSecondsOmissionInTime)
-            {
-                ExceptionHelper.ThrowIncorrectTomlLocalTimeFormat();
-            }
-            var index = 6;
+            if (!TomlCodes.IsDot(bytes[8])) ExceptionHelper.ThrowIncorrectTomlLocalTimeFormat();
+            var index = 9;
+            var dot = true;
             while (index < bytes.Length)
             {
                 if (!TomlCodes.IsNumber(bytes[index++])) ExceptionHelper.ThrowIncorrectTomlLocalTimeFormat();
+                dot = false;
             }
-            return TomlLocalTime.ParseToOmitSeconds(bytes);
-        }
-        else
-        {
-            if (!TomlCodes.IsColon(bytes[5])) ExceptionHelper.ThrowIncorrectTomlLocalTimeFormat();
-            if (!TomlCodes.IsNumber(bytes[6])) ExceptionHelper.ThrowIncorrectTomlLocalTimeFormat();
-            if (!TomlCodes.IsNumber(bytes[7])) ExceptionHelper.ThrowIncorrectTomlLocalTimeFormat();
 
-            if (bytes.Length > TomlCodes.DateTime.LocalTimeFormatLength)
-            {
-                if (!TomlCodes.IsDot(bytes[8])) ExceptionHelper.ThrowIncorrectTomlLocalTimeFormat();
-                var index = 9;
-                var dot = true;
-                while (index < bytes.Length)
-                {
-                    if (!TomlCodes.IsNumber(bytes[index++])) ExceptionHelper.ThrowIncorrectTomlLocalTimeFormat();
-                    dot = false;
-                }
-
-                if (dot) ExceptionHelper.ThrowIncorrectTomlLocalTimeFormat();
-            }
-            return TomlLocalTime.Parse(bytes);
+            if (dot) ExceptionHelper.ThrowIncorrectTomlLocalTimeFormat();
         }
+        return TomlLocalTime.Parse(bytes);
     }
 
     private TomlOffsetDateTime ReadOffsetDateTime(ReadOnlySpan<byte> bytes)
@@ -3058,7 +2984,7 @@ internal ref struct CsTomlReader
 
     private TomlOffsetDateTime ReadOffsetDateTimeToOmitSeconds(ReadOnlySpan<byte> bytes)
     {
-        if (bytes.Length < TomlCodes.DateTime.OffsetDateTimeZOptionFormatLength)
+        if (bytes.Length != TomlCodes.DateTime.OffsetDateTimeZOptionFormatLength)
             ExceptionHelper.ThrowIncorrectTomlOffsetDateTimeFormat();
 
         if (!(bytes[^1] == TomlCodes.Alphabet.Z || bytes[^1] == TomlCodes.Alphabet.z))
@@ -3083,23 +3009,6 @@ internal ref struct CsTomlReader
         if (!TomlCodes.IsColon(bytes[13])) ExceptionHelper.ThrowIncorrectTomlOffsetDateTimeFormat();
         if (!TomlCodes.IsNumber(bytes[14])) ExceptionHelper.ThrowIncorrectTomlOffsetDateTimeFormat();
         if (!TomlCodes.IsNumber(bytes[15])) ExceptionHelper.ThrowIncorrectTomlOffsetDateTimeFormat();
-
-        // Only a fraction may sit between the minutes and the trailing Z.
-        if (bytes.Length > TomlCodes.DateTime.OffsetDateTimeZOptionFormatLength)
-        {
-            if (!TomlCodes.IsDot(bytes[16])) ExceptionHelper.ThrowIncorrectTomlOffsetDateTimeFormat();
-
-            var index = 17;
-            var dot = true;
-            while (index < bytes.Length - 1)
-            {
-                if (!TomlCodes.IsNumber(bytes[index++]))
-                    ExceptionHelper.ThrowIncorrectTomlOffsetDateTimeFormat();
-
-                dot = false;
-            }
-            if (dot) ExceptionHelper.ThrowIncorrectTomlOffsetDateTimeFormat();
-        }
 
         return TomlOffsetDateTime.ParseToOmitSeconds(bytes);
     }
@@ -3172,7 +3081,8 @@ internal ref struct CsTomlReader
 
     private TomlOffsetDateTime ReadOffsetDateTimeByNumberToOmitSeconds(ReadOnlySpan<byte> bytes)
     {
-        if (bytes.Length < TomlCodes.DateTime.OffsetDateTimeZOptionFormatLength)
+        // YYYY-MM-DDTHH:MM+HH:MM
+        if (bytes.Length != TomlCodes.DateTime.LocalDateTimeOptionFormatLength + 6)
             ExceptionHelper.ThrowIncorrectTomlOffsetDateTimeFormat();
 
         if (!TomlCodes.IsNumber(bytes[0])) ExceptionHelper.ThrowIncorrectTomlOffsetDateTimeFormat();
@@ -3195,40 +3105,12 @@ internal ref struct CsTomlReader
         if (!TomlCodes.IsNumber(bytes[14])) ExceptionHelper.ThrowIncorrectTomlOffsetDateTimeFormat();
         if (!TomlCodes.IsNumber(bytes[15])) ExceptionHelper.ThrowIncorrectTomlOffsetDateTimeFormat();
 
-        if (TomlCodes.IsPlusOrMinusSign(bytes[16]))
-        {
-            // YYYY-MM-DDTHH:MM+HH:MM
-            if (bytes.Length != TomlCodes.DateTime.LocalDateTimeOptionFormatLength + 6)
-                ExceptionHelper.ThrowIncorrectTomlOffsetDateTimeFormat();
-
-            if (!TomlCodes.IsNumber(bytes[17])) ExceptionHelper.ThrowIncorrectTomlOffsetDateTimeFormat();
-            if (!TomlCodes.IsNumber(bytes[18])) ExceptionHelper.ThrowIncorrectTomlOffsetDateTimeFormat();
-            if (!TomlCodes.IsColon(bytes[19])) ExceptionHelper.ThrowIncorrectTomlOffsetDateTimeFormat();
-            if (!TomlCodes.IsNumber(bytes[20])) ExceptionHelper.ThrowIncorrectTomlOffsetDateTimeFormat();
-            if (!TomlCodes.IsNumber(bytes[21])) ExceptionHelper.ThrowIncorrectTomlOffsetDateTimeFormat();
-        }
-        else if (TomlCodes.IsDot(bytes[16]))
-        {
-            var index = 17;
-            while (index < bytes.Length)
-            {
-                var c = bytes[index++];
-                if (!TomlCodes.IsNumber(c))
-                {
-                    if (TomlCodes.IsPlusOrMinusSign(c)) break;
-                    ExceptionHelper.ThrowIncorrectTomlOffsetDateTimeFormat();
-                }
-            }
-            // YYYY-MM-DDTHH:MM.+HH:MM has no digit in the fraction.
-            if (index == 18 || bytes.Length != index + 5)
-                ExceptionHelper.ThrowIncorrectTomlOffsetDateTimeFormat();
-
-            if (!TomlCodes.IsNumber(bytes[index++])) ExceptionHelper.ThrowIncorrectTomlOffsetDateTimeFormat();
-            if (!TomlCodes.IsNumber(bytes[index++])) ExceptionHelper.ThrowIncorrectTomlOffsetDateTimeFormat();
-            if (!TomlCodes.IsColon(bytes[index++])) ExceptionHelper.ThrowIncorrectTomlOffsetDateTimeFormat();
-            if (!TomlCodes.IsNumber(bytes[index++])) ExceptionHelper.ThrowIncorrectTomlOffsetDateTimeFormat();
-            if (!TomlCodes.IsNumber(bytes[index++])) ExceptionHelper.ThrowIncorrectTomlOffsetDateTimeFormat();
-        }
+        if (!TomlCodes.IsPlusOrMinusSign(bytes[16])) ExceptionHelper.ThrowIncorrectTomlOffsetDateTimeFormat();
+        if (!TomlCodes.IsNumber(bytes[17])) ExceptionHelper.ThrowIncorrectTomlOffsetDateTimeFormat();
+        if (!TomlCodes.IsNumber(bytes[18])) ExceptionHelper.ThrowIncorrectTomlOffsetDateTimeFormat();
+        if (!TomlCodes.IsColon(bytes[19])) ExceptionHelper.ThrowIncorrectTomlOffsetDateTimeFormat();
+        if (!TomlCodes.IsNumber(bytes[20])) ExceptionHelper.ThrowIncorrectTomlOffsetDateTimeFormat();
+        if (!TomlCodes.IsNumber(bytes[21])) ExceptionHelper.ThrowIncorrectTomlOffsetDateTimeFormat();
 
         return TomlOffsetDateTime.ParseToOmitSeconds(bytes);
     }

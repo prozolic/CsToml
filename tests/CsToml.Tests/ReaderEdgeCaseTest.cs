@@ -267,8 +267,6 @@ public class ReaderEdgeCaseTest
     [Arguments("x = 1985-06-18T17:04+12\n")]
     [Arguments("x = 1985-06-18T17:04+\n")]
     [Arguments("x = 1985-06-18T17:04+09:0\n")]
-    [Arguments("x = 1985-06-18T17:04.5+12\n")]
-    [Arguments("x = 1985-06-18T17:04.5+\n")]
     public void OffsetDateTime_SecondsOmitted_MalformedOffset_Throws(string toml)
     {
         ShouldFail(toml, Options.TomlSpecVersion110);

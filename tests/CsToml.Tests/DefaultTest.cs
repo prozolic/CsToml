@@ -739,55 +739,23 @@ odt45 = 1979-05-27T00:32.111111-07:00
             ctse.ParseExceptions!.Count.ShouldBe(45);
         }
         {
-            var document = CsTomlSerializer.Deserialize<TomlDocument>(toml, Options.TomlSpecVersion110);
+            var tomlByteArray = toml.ToArray();
+            var ctse = Should.Throw<CsTomlSerializeException>(() =>
+            {
+                var document = CsTomlSerializer.Deserialize<TomlDocument>(tomlByteArray, Options.TomlSpecVersion110);
+            });
+            ctse.ParseExceptions!.Count.ShouldBe(43);
+        }
+        {
+            var document = CsTomlSerializer.Deserialize<TomlDocument>(@"
+odt1 = 1979-05-27T07:32Z
+odt2 = 1979-05-27T00:32-07:00
+"u8, Options.TomlSpecVersion110);
             using var serializeText = CsTomlSerializer.Serialize(document!);
 
             using var buffer = Utf8String.CreateWriter(out var writer);
             writer.AppendLine("odt1 = 1979-05-27T07:32:00Z");
             writer.AppendLine("odt2 = 1979-05-27T00:32:00-07:00");
-            writer.AppendLine("odt3 = 1979-05-27T00:32:00.999999-07:00");
-            writer.AppendLine("odt4 = 1979-05-27T00:32:00.1Z");
-            writer.AppendLine("odt5 = 1979-05-27T00:32:00.01Z");
-            writer.AppendLine("odt6 = 1979-05-27T00:32:00.11Z");
-            writer.AppendLine("odt7 = 1979-05-27T00:32:00.001Z");
-            writer.AppendLine("odt8 = 1979-05-27T00:32:00.011Z");
-            writer.AppendLine("odt9 = 1979-05-27T00:32:00.111Z");
-            writer.AppendLine("odt10 = 1979-05-27T00:32:00.0001Z");
-            writer.AppendLine("odt11 = 1979-05-27T00:32:00.0011Z");
-            writer.AppendLine("odt12 = 1979-05-27T00:32:00.0111Z");
-            writer.AppendLine("odt13 = 1979-05-27T00:32:00.1111Z");
-            writer.AppendLine("odt14 = 1979-05-27T00:32:00.00001Z");
-            writer.AppendLine("odt15 = 1979-05-27T00:32:00.00011Z");
-            writer.AppendLine("odt16 = 1979-05-27T00:32:00.00111Z");
-            writer.AppendLine("odt17 = 1979-05-27T00:32:00.01111Z");
-            writer.AppendLine("odt18 = 1979-05-27T00:32:00.11111Z");
-            writer.AppendLine("odt19 = 1979-05-27T00:32:00.000001Z");
-            writer.AppendLine("odt20 = 1979-05-27T00:32:00.000011Z");
-            writer.AppendLine("odt21 = 1979-05-27T00:32:00.000111Z");
-            writer.AppendLine("odt22 = 1979-05-27T00:32:00.001111Z");
-            writer.AppendLine("odt23 = 1979-05-27T00:32:00.011111Z");
-            writer.AppendLine("odt24 = 1979-05-27T00:32:00.111111Z");
-            writer.AppendLine("odt25 = 1979-05-27T00:32:00.1-07:00");
-            writer.AppendLine("odt26 = 1979-05-27T00:32:00.01-07:00");
-            writer.AppendLine("odt27 = 1979-05-27T00:32:00.11-07:00");
-            writer.AppendLine("odt28 = 1979-05-27T00:32:00.001-07:00");
-            writer.AppendLine("odt29 = 1979-05-27T00:32:00.011-07:00");
-            writer.AppendLine("odt30 = 1979-05-27T00:32:00.111-07:00");
-            writer.AppendLine("odt31 = 1979-05-27T00:32:00.0001-07:00");
-            writer.AppendLine("odt32 = 1979-05-27T00:32:00.0011-07:00");
-            writer.AppendLine("odt33 = 1979-05-27T00:32:00.0111-07:00");
-            writer.AppendLine("odt34 = 1979-05-27T00:32:00.1111-07:00");
-            writer.AppendLine("odt35 = 1979-05-27T00:32:00.00001-07:00");
-            writer.AppendLine("odt36 = 1979-05-27T00:32:00.00011-07:00");
-            writer.AppendLine("odt37 = 1979-05-27T00:32:00.00111-07:00");
-            writer.AppendLine("odt38 = 1979-05-27T00:32:00.01111-07:00");
-            writer.AppendLine("odt39 = 1979-05-27T00:32:00.11111-07:00");
-            writer.AppendLine("odt40 = 1979-05-27T00:32:00.000001-07:00");
-            writer.AppendLine("odt41 = 1979-05-27T00:32:00.000011-07:00");
-            writer.AppendLine("odt42 = 1979-05-27T00:32:00.000111-07:00");
-            writer.AppendLine("odt43 = 1979-05-27T00:32:00.001111-07:00");
-            writer.AppendLine("odt44 = 1979-05-27T00:32:00.011111-07:00");
-            writer.AppendLine("odt45 = 1979-05-27T00:32:00.111111-07:00");
             writer.Flush();
 
             buffer.ToArray().ShouldBe(serializeText.ByteSpan.ToArray());
@@ -956,34 +924,21 @@ ldt24 = 1979-05-27T00:32.111111
             ctse.ParseExceptions!.Count.ShouldBe(24);
         }
         {
-            var document = CsTomlSerializer.Deserialize<TomlDocument>(toml, Options.TomlSpecVersion110);
+            var tomlByteArray = toml.ToArray();
+            var ctse = Should.Throw<CsTomlSerializeException>(() =>
+            {
+                var document = CsTomlSerializer.Deserialize<TomlDocument>(tomlByteArray, Options.TomlSpecVersion110);
+            });
+            ctse.ParseExceptions!.Count.ShouldBe(23);
+        }
+        {
+            var document = CsTomlSerializer.Deserialize<TomlDocument>(@"
+ldt1 = 1979-05-27T07:32
+"u8, Options.TomlSpecVersion110);
             using var serializeText = CsTomlSerializer.Serialize(document!);
 
             using var buffer = Utf8String.CreateWriter(out var writer);
             writer.AppendLine("ldt1 = 1979-05-27T07:32:00");
-            writer.AppendLine("ldt2 = 1979-05-27T00:32:00.123");
-            writer.AppendLine("ldt3 = 1979-05-27T00:32:00.999999");
-            writer.AppendLine("ldt4 = 1979-05-27T00:32:00.1");
-            writer.AppendLine("ldt5 = 1979-05-27T00:32:00.01");
-            writer.AppendLine("ldt6 = 1979-05-27T00:32:00.11");
-            writer.AppendLine("ldt7 = 1979-05-27T00:32:00.001");
-            writer.AppendLine("ldt8 = 1979-05-27T00:32:00.011");
-            writer.AppendLine("ldt9 = 1979-05-27T00:32:00.111");
-            writer.AppendLine("ldt10 = 1979-05-27T00:32:00.0001");
-            writer.AppendLine("ldt11 = 1979-05-27T00:32:00.0011");
-            writer.AppendLine("ldt12 = 1979-05-27T00:32:00.0111");
-            writer.AppendLine("ldt13 = 1979-05-27T00:32:00.1111");
-            writer.AppendLine("ldt14 = 1979-05-27T00:32:00.00001");
-            writer.AppendLine("ldt15 = 1979-05-27T00:32:00.00011");
-            writer.AppendLine("ldt16 = 1979-05-27T00:32:00.00111");
-            writer.AppendLine("ldt17 = 1979-05-27T00:32:00.01111");
-            writer.AppendLine("ldt18 = 1979-05-27T00:32:00.11111");
-            writer.AppendLine("ldt19 = 1979-05-27T00:32:00.000001");
-            writer.AppendLine("ldt20 = 1979-05-27T00:32:00.000011");
-            writer.AppendLine("ldt21 = 1979-05-27T00:32:00.000111");
-            writer.AppendLine("ldt22 = 1979-05-27T00:32:00.001111");
-            writer.AppendLine("ldt23 = 1979-05-27T00:32:00.011111");
-            writer.AppendLine("ldt24 = 1979-05-27T00:32:00.111111");
             writer.Flush();
 
             buffer.ToArray().ShouldBe(serializeText.ByteSpan.ToArray());
@@ -1204,34 +1159,21 @@ lt24 = 00:32.111111
             ctse.ParseExceptions!.Count.ShouldBe(24);
         }
         {
-            var document = CsTomlSerializer.Deserialize<TomlDocument>(toml, Options.TomlSpecVersion110);
+            var tomlByteArray = toml.ToArray();
+            var ctse = Should.Throw<CsTomlSerializeException>(() =>
+            {
+                var document = CsTomlSerializer.Deserialize<TomlDocument>(tomlByteArray, Options.TomlSpecVersion110);
+            });
+            ctse.ParseExceptions!.Count.ShouldBe(23);
+        }
+        {
+            var document = CsTomlSerializer.Deserialize<TomlDocument>(@"
+lt1 = 07:32
+"u8, Options.TomlSpecVersion110);
             using var serializeText = CsTomlSerializer.Serialize(document!);
 
             using var buffer = Utf8String.CreateWriter(out var writer);
             writer.AppendLine("lt1 = 07:32:00");
-            writer.AppendLine("lt2 = 00:32:00.123");
-            writer.AppendLine("lt3 = 00:32:00.999999");
-            writer.AppendLine("lt4 = 00:32:00.1");
-            writer.AppendLine("lt5 = 00:32:00.01");
-            writer.AppendLine("lt6 = 00:32:00.11");
-            writer.AppendLine("lt7 = 00:32:00.001");
-            writer.AppendLine("lt8 = 00:32:00.011");
-            writer.AppendLine("lt9 = 00:32:00.111");
-            writer.AppendLine("lt10 = 00:32:00.0001");
-            writer.AppendLine("lt11 = 00:32:00.0011");
-            writer.AppendLine("lt12 = 00:32:00.0111");
-            writer.AppendLine("lt13 = 00:32:00.1111");
-            writer.AppendLine("lt14 = 00:32:00.00001");
-            writer.AppendLine("lt15 = 00:32:00.00011");
-            writer.AppendLine("lt16 = 00:32:00.00111");
-            writer.AppendLine("lt17 = 00:32:00.01111");
-            writer.AppendLine("lt18 = 00:32:00.11111");
-            writer.AppendLine("lt19 = 00:32:00.000001");
-            writer.AppendLine("lt20 = 00:32:00.000011");
-            writer.AppendLine("lt21 = 00:32:00.000111");
-            writer.AppendLine("lt22 = 00:32:00.001111");
-            writer.AppendLine("lt23 = 00:32:00.011111");
-            writer.AppendLine("lt24 = 00:32:00.111111");
             writer.Flush();
 
             buffer.ToArray().ShouldBe(serializeText.ByteSpan.ToArray());

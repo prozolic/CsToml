@@ -77,9 +77,9 @@ public class OffsetDateTimeTrailingBytesTest
     }
 
     [Test]
-    [Arguments("1979-05-27T07:32.5+09:00:00")]
-    [Arguments("1979-05-27T07:32.5+09:000")]
-    [Arguments("1979-05-27 07:32.5-07:00x")]
+    [Arguments("1979-05-27T07:32+09:00:00")]
+    [Arguments("1979-05-27T07:32+09:000")]
+    [Arguments("1979-05-27 07:32-07:00x")]
     public void OffsetDateTime_SecondsOmitted_BytesAfterNumOffset_Throws(string value)
     {
         ShouldFail(value, Options.TomlSpecVersion110);
@@ -97,10 +97,11 @@ public class OffsetDateTimeTrailingBytesTest
     }
 
     [Test]
-    [Arguments("1979-05-27T07:32.5+09:00", "1979-05-27T07:32:00.5000000+09:00")]
-    [Arguments("1979-05-27 07:32.123456-07:00", "1979-05-27T07:32:00.1234560-07:00")]
-    public void OffsetDateTime_SecondsOmitted_WithFraction(string value, string expected)
+    [Arguments("1979-05-27T07:32.5+09:00")]
+    [Arguments("1979-05-27 07:32.123456-07:00")]
+    [Arguments("1979-05-27T07:32.5Z")]
+    public void OffsetDateTime_SecondsOmitted_WithFraction_Throws(string value)
     {
-        ShouldBe(value, expected, Options.TomlSpecVersion110);
+        ShouldFail(value, Options.TomlSpecVersion110);
     }
 }
