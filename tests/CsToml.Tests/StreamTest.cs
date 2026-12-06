@@ -168,6 +168,57 @@ number2 = 123456
         document!.RootNode["failed"u8].HasValue.ShouldBeFalse();
     }
 
+    private sealed class ChunkedReadStream(byte[] data, int chunkSize) : Stream
+    {
+        private int position;
+
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            var length = Math.Min(Math.Min(count, chunkSize), data.Length - position);
+            data.AsSpan(position, length).CopyTo(buffer.AsSpan(offset));
+            position += length;
+            return length;
+        }
+
+        public override void Flush() { }
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+    }
+
+    private static Stream CreateLargeTomlStream(int count)
+        => new ChunkedReadStream(System.Text.Encoding.UTF8.GetBytes(string.Concat(Enumerable.Range(0, count).Select(i => $"key{i:D5} = {i}\n"))), 4000);
+
+    private static void ShouldHaveAllKeys(TomlDocument document, int count)
+    {
+        for (var i = 0; i < count; i++)
+        {
+            document.RootNode[$"key{i:D5}"].GetInt64().ShouldBe(i);
+        }
+    }
+
+    [Test]
+    public void DeserializeStreamLargerThanBufferTest()
+    {
+        const int count = 20000;
+        var document = CsTomlSerializer.Deserialize<TomlDocument>(CreateLargeTomlStream(count));
+        ShouldHaveAllKeys(document, count);
+    }
+
+    [Test]
+    public async Task DeserializeAsyncStreamLargerThanBufferTest(CancellationToken cancellationToken)
+    {
+        const int count = 20000;
+        var document = await CsTomlSerializer.DeserializeAsync<TomlDocument>(CreateLargeTomlStream(count), cancellationToken: cancellationToken);
+        ShouldHaveAllKeys(document, count);
+    }
+
     [Test]
     public void SerializeMemoryStreamTest()
     {

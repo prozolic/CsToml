@@ -157,29 +157,4 @@ internal sealed class ByteBufferSegmentWriter  : IBufferWriter<byte>, IDisposabl
             writer.Flush();
         }
     }
-
-    public ReadOnlySequence<byte> CreateReadOnlySequence()
-    {
-        ByteSequenceSegment startSegment = new ByteSequenceSegment();
-        startSegment.SetRunningIndex(0);
-        startSegment.SetNext(null);
-
-        ByteSequenceSegment endSegment = startSegment;
-        foreach (var segment in CollectionsMarshal.AsSpan(segments))
-        {
-            if (segment.WrittenSize > 0)
-            {
-                startSegment.SetMemory(segment.WrittenMemory);
-                endSegment = startSegment.AddNext();
-            }
-        }
-
-        if (currentSegment.WrittenSize > 0)
-        {
-            startSegment.SetMemory(currentSegment.WrittenMemory);
-            endSegment = startSegment.AddNext();
-        }
-
-        return new ReadOnlySequence<byte>(startSegment, 0, endSegment, endSegment.Length);
-    }
 }
