@@ -339,7 +339,8 @@ partial {{typeMeta.TypeKeyword}} {{typeMeta.DeclarationTypeName}} : ITomlSeriali
             // change order to serialize properties to avoid nested table header style.
             var orderedMembers = typeMeta.OrderedMembers.OrderBy(m =>
             {
-                if (m.SerializationKind == TomlSerializationKind.TomlSerializedObjectArray)
+                if (m.SerializationKind == TomlSerializationKind.TomlSerializedObjectArray ||
+                    (m.SerializationKind == TomlSerializationKind.TomlSerializedObjectCollection && !IsArrayOfTablesMember(m)))
                 {
                     return TomlSerializationKind.TomlSerializedObjectArrayForHeaderStyle;
                 }
@@ -348,7 +349,7 @@ partial {{typeMeta.TypeKeyword}} {{typeMeta.DeclarationTypeName}} : ITomlSeriali
                     return TomlSerializationKind.TomlSerializedObjectCollectionForHeaderStyle;
                 }
                 return m.SerializationKind;
-            }).ToImmutableArray();
+            }).ThenBy(IsArrayOfTablesMember).ToImmutableArray();
 
             // If orderedMembers differs from typeMeta.OrderedMembers, 
             // the lastValue variables need to be initialized.
@@ -359,6 +360,22 @@ partial {{typeMeta.TypeKeyword}} {{typeMeta.DeclarationTypeName}} : ITomlSeriali
             builder.AppendLine($$"""
         }
 """);
+            var headerOrderedMembers = typeMeta.OrderedMembers.OrderBy(m =>
+                m.SerializationKind == TomlSerializationKind.TomlSerializedObjectCollection && !IsArrayOfTablesMember(m)
+                    ? TomlSerializationKind.TomlSerializedObjectArray
+                    : m.SerializationKind).ThenBy(IsArrayOfTablesMember).ToImmutableArray();
+            if (!typeMeta.OrderedMembers.SequenceEqual(headerOrderedMembers))
+            {
+                builder.AppendLine($$"""
+        else if (options.SerializeOptions.ArrayStyle == TomlArrayStyle.Header)
+        {
+""");
+                GenerateLastValueProcess(builder, headerOrderedMembers, "    ", true);
+                GenerateSerializePropertyPart(builder, headerOrderedMembers, rootIndent: "    ", tableStyleHeader: false, arrayStyleHeader: false);
+                builder.AppendLine($$"""
+        }
+""");
+            }
             builder.AppendLine($$"""
         else
         {
@@ -480,12 +497,7 @@ partial {{typeMeta.TypeKeyword}} {{typeMeta.DeclarationTypeName}} : ITomlSeriali
             switch (member.SerializationKind)
             {
                 case TomlSerializationKind.Primitive:
-                case TomlSerializationKind.PrimitiveCollection:
                 case TomlSerializationKind.Enum:
-                case TomlSerializationKind.Struct:
-                case TomlSerializationKind.Class:
-                case TomlSerializationKind.Interface:
-                case TomlSerializationKind.Object:
                     GenerateSerializePrimitivePart(builder, member, indent);
                     break;
                 case TomlSerializationKind.TomlSerializedObjectArray:
@@ -505,7 +517,7 @@ partial {{typeMeta.TypeKeyword}} {{typeMeta.DeclarationTypeName}} : ITomlSeriali
                     GenerateSerializeTomlSerializedObjectPart(builder, member, indent, members.Length == 1);
                     break;
                 default:
-                    GenerateSerializeOtherPart(builder, member, indent);
+                    GenerateSerializeInlineValuePart(builder, member, indent);
                     break;
             }
 
@@ -530,6 +542,23 @@ partial {{typeMeta.TypeKeyword}} {{typeMeta.DeclarationTypeName}} : ITomlSeriali
         {{indent}}{{writeKeyMethod}};
         {{indent}}writer.WriteEqual();
         {{indent}}{{formatterAccess}}.Serialize(ref writer, target.{{propertyName}}, options);
+        {{indent}}writer.EndKeyValue(lastValue_{{propertyName}});
+""");
+    }
+
+    private void GenerateSerializeInlineValuePart(StringBuilder builder, TomlValueOnSerializedData tomlValueOnSerializedData, string indent)
+    {
+        var propertyName = tomlValueOnSerializedData.DefinedName;
+        var accessName = tomlValueOnSerializedData.CanAliasName ? tomlValueOnSerializedData.AliasName : propertyName;
+        var formatterAccess = GetFormatterAccess(tomlValueOnSerializedData);
+        var writeKeyMethod = GetWriteKeyMethod(accessName);
+
+        builder.AppendLine($$"""
+        {{indent}}{{writeKeyMethod}};
+        {{indent}}writer.WriteEqual();
+        {{indent}}writer.BeginCurrentState(TomlValueState.ArrayOfTable);
+        {{indent}}{{formatterAccess}}.Serialize(ref writer, target.{{propertyName}}, options);
+        {{indent}}writer.EndCurrentState();
         {{indent}}writer.EndKeyValue(lastValue_{{propertyName}});
 """);
     }
@@ -621,6 +650,34 @@ partial {{typeMeta.TypeKeyword}} {{typeMeta.DeclarationTypeName}} : ITomlSeriali
 """);
     }
 
+    private static bool IsArrayOfTablesMember(TomlValueOnSerializedData member)
+    {
+        return member.SerializationKind is TomlSerializationKind.TomlSerializedObjectArray or
+            TomlSerializationKind.TomlSerializedObjectCollection &&
+            CanWriteArrayOfTables(member.Symbol.Type);
+    }
+
+    private static bool CanWriteArrayOfTables(ITypeSymbol type)
+    {
+        if (type is IArrayTypeSymbol arrayTypeSymbol)
+        {
+            return FormatterTypeMetaData.CanBeTable(arrayTypeSymbol.ElementType);
+        }
+
+        if (type is INamedTypeSymbol namedTypeSymbol && namedTypeSymbol.IsGenericType && namedTypeSymbol.TypeArguments.Length == 1)
+        {
+            // Nullable<T> is a special case.
+            var typeSymbol = namedTypeSymbol.ConstructUnboundGenericType();
+            if (typeSymbol.ToDisplayString() == "T?")
+            {
+                return namedTypeSymbol.TypeArguments[0] is INamedTypeSymbol namedTypeSymbol2 && namedTypeSymbol2.IsGenericType && namedTypeSymbol2.TypeArguments.Length == 1 &&
+                    FormatterTypeMetaData.CanBeTable(namedTypeSymbol2.TypeArguments[0]);
+            }
+            return FormatterTypeMetaData.CanBeTable(namedTypeSymbol.TypeArguments[0]);
+        }
+        return false;
+    }
+
     private void GenerateSerializeTomlSerializedObjectArrayPart(
         StringBuilder builder,
         TomlValueOnSerializedData tomlValueOnSerializedData,
@@ -633,28 +690,7 @@ partial {{typeMeta.TypeKeyword}} {{typeMeta.DeclarationTypeName}} : ITomlSeriali
         var fullTypeName = symbol.Type.ToFullFormatString();
 
         var writeKeyMethod = GetWriteKeyMethod(accessName);
-        var enableArrayOfTable = false;
-        if (symbol.Type is IArrayTypeSymbol)
-        {
-            enableArrayOfTable = true;
-        }
-        if (symbol.Type is INamedTypeSymbol namedTypeSymbol && namedTypeSymbol.IsGenericType && namedTypeSymbol.TypeArguments.Length == 1)
-        {
-            // Nullable<T> is a special case.
-            var typeSymbol = namedTypeSymbol.ConstructUnboundGenericType();
-            if (typeSymbol.ToDisplayString() == "T?")
-            {
-                var typeArguments = namedTypeSymbol.TypeArguments;
-                if (typeArguments[0] is INamedTypeSymbol namedTypeSymbol2 && namedTypeSymbol2.IsGenericType && namedTypeSymbol2.TypeArguments.Length == 1)
-                {
-                    enableArrayOfTable = true;
-                }
-            }
-            else
-            {
-                enableArrayOfTable = true;
-            }
-        }
+        var enableArrayOfTable = CanWriteArrayOfTables(symbol.Type);
 
         var formatterAccess = GetFormatterAccess(tomlValueOnSerializedData);
         if (enableArrayOfTable)
@@ -885,21 +921,6 @@ partial {{typeMeta.TypeKeyword}} {{typeMeta.DeclarationTypeName}} : ITomlSeriali
         }
 
         return keys.Count == 0 ? EquatableArray<string>.Empty : new EquatableArray<string>(keys.ToImmutable());
-    }
-
-    private void GenerateSerializeOtherPart(StringBuilder builder, TomlValueOnSerializedData tomlValueOnSerializedData, string indent)
-    {
-        var propertyName = tomlValueOnSerializedData.DefinedName;
-        var accessName = tomlValueOnSerializedData.CanAliasName ? tomlValueOnSerializedData.AliasName : propertyName;
-        var formatterAccess = GetFormatterAccess(tomlValueOnSerializedData);
-        var writeKeyMethod = GetWriteKeyMethod(accessName);
-
-        builder.AppendLine($$"""
-        {{indent}}{{writeKeyMethod}};
-        {{indent}}writer.WriteEqual();
-        {{indent}}{{formatterAccess}}.Serialize(ref writer, target.{{propertyName}}, options);
-        {{indent}}writer.EndKeyValue(lastValue_{{propertyName}});
-""");
     }
 
     private string GenerateRegisterPart(TypeMeta typeMeta)

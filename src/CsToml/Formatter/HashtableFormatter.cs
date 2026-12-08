@@ -50,186 +50,124 @@ internal sealed class HashtableFormatter : ITomlValueFormatter<Hashtable>
             return;
         }
 
-        writer.BeginInlineTable();
-        IDictionaryEnumerator enumerator = target.GetEnumerator();
+        var formatter = options.Resolver.GetFormatter<object>()!;
         var en = target.GetEnumerator();
+        var state = writer.State;
+        if (writer.IsRoot || state == TomlValueState.Table || state == TomlValueState.ArrayOfTableForMulitiLine)
         {
+            while (en.MoveNext())
+            {
+                WriteKey(ref writer, en.Entry.Key, target);
+                writer.WriteEqual();
+                writer.BeginCurrentState(TomlValueState.ArrayOfTable);
+                formatter.Serialize(ref writer, en.Entry.Value!, options);
+                writer.EndCurrentState();
+                writer.EndKeyValue();
+            }
+            return;
+        }
+
+        writer.BeginCurrentState(TomlValueState.ArrayOfTable);
+        writer.BeginInlineTable();
+        if (en.MoveNext())
+        {
+            WriteKey(ref writer, en.Entry.Key, target);
+            writer.WriteEqual();
+            formatter.Serialize(ref writer, en.Entry.Value!, options);
+
             if (!en.MoveNext())
             {
-                writer.EndInlineTable();
-                return;
-            }
-
-            var key = en.Entry.Key;
-            var value = en.Entry.Value;
-            if (PrimitiveObjectFormatter.TryGetJumpCode(key!.GetType(), out var jumpCode))
-            {
-                switch (jumpCode)
-                {
-                    case 0:
-                        writer.WriteBoolean((bool)key);
-                        break;
-                    case 1:
-                        writer.WriteInt64((byte)key);
-                        break;
-                    case 2:
-                        writer.WriteInt64((sbyte)key);
-                        break;
-                    case 3:
-                        writer.WriteInt64((char)key);
-                        break;
-                    case 4:
-                        writer.WriteInt64((short)key);
-                        break;
-                    case 5:
-                        writer.WriteInt64((int)key);
-                        break;
-                    case 6:
-                        writer.WriteInt64((long)key);
-                        break;
-                    case 7:
-                        writer.WriteInt64((ushort)key);
-                        break;
-                    case 8:
-                        writer.WriteInt64((uint)key);
-                        break;
-                    case 9:
-                        writer.WriteInt64(IntegerRangeHelper.ConvertToInt64((ulong)key));
-                        break;
-                    case 10:
-                        writer.Write(TomlCodes.Symbol.DOUBLEQUOTED);
-                        writer.WriteDouble((float)key);
-                        writer.Write(TomlCodes.Symbol.DOUBLEQUOTED);
-                        break;
-                    case 11:
-                        writer.Write(TomlCodes.Symbol.DOUBLEQUOTED);
-                        writer.WriteDouble((double)key);
-                        writer.Write(TomlCodes.Symbol.DOUBLEQUOTED);
-                        break;
-                    case 12:
-                        writer.WriteKeyInternal((string)key);
-                        break;
-                    case 13:
-                        writer.Write(TomlCodes.Symbol.DOUBLEQUOTED);
-                        writer.WriteDateTime((DateTime)key);
-                        writer.Write(TomlCodes.Symbol.DOUBLEQUOTED);
-                        break;
-                    case 14:
-                        writer.Write(TomlCodes.Symbol.DOUBLEQUOTED);
-                        writer.WriteDateTimeOffset((DateTimeOffset)key);
-                        writer.Write(TomlCodes.Symbol.DOUBLEQUOTED);
-                        break;
-                    case 15:
-                        writer.Write(TomlCodes.Symbol.DOUBLEQUOTED);
-                        writer.WriteDateOnly((DateOnly)key);
-                        writer.Write(TomlCodes.Symbol.DOUBLEQUOTED);
-                        break;
-                    case 16:
-                        writer.Write(TomlCodes.Symbol.DOUBLEQUOTED);
-                        writer.WriteTimeOnly((TimeOnly)key);
-                        writer.Write(TomlCodes.Symbol.DOUBLEQUOTED);
-                        break;
-                }
+                writer.WriteSpace();
             }
             else
             {
-                ExceptionHelper.ThrowSerializationFailedAsKey(target.GetType());
-            }
-            writer.WriteEqual();
-            options.Resolver.GetFormatter<object>()!.Serialize(ref writer, value!, options);
-
-            if (!en.MoveNext())
-            {
-                writer.WriteSpace();
-                writer.EndInlineTable();
-                return;
-            }
-
-            do
-            {
-                writer.Write(TomlCodes.Symbol.COMMA);
-                writer.WriteSpace();
-
-                key = en.Entry.Key;
-                value = en.Entry.Value;
-                if (PrimitiveObjectFormatter.TryGetJumpCode(key!.GetType(), out jumpCode))
+                do
                 {
-                    switch (jumpCode)
-                    {
-                        case 0:
-                            writer.WriteBoolean((bool)key);
-                            break;
-                        case 1:
-                            writer.WriteInt64((byte)key);
-                            break;
-                        case 2:
-                            writer.WriteInt64((sbyte)key);
-                            break;
-                        case 3:
-                            writer.WriteInt64((char)key);
-                            break;
-                        case 4:
-                            writer.WriteInt64((short)key);
-                            break;
-                        case 5:
-                            writer.WriteInt64((int)key);
-                            break;
-                        case 6:
-                            writer.WriteInt64((long)key);
-                            break;
-                        case 7:
-                            writer.WriteInt64((ushort)key);
-                            break;
-                        case 8:
-                            writer.WriteInt64((uint)key);
-                            break;
-                        case 9:
-                            writer.WriteInt64(IntegerRangeHelper.ConvertToInt64((ulong)key));
-                            break;
-                        case 10:
-                            writer.Write(TomlCodes.Symbol.DOUBLEQUOTED);
-                            writer.WriteDouble((float)key);
-                            writer.Write(TomlCodes.Symbol.DOUBLEQUOTED);
-                            break;
-                        case 11:
-                            writer.Write(TomlCodes.Symbol.DOUBLEQUOTED);
-                            writer.WriteDouble((double)key);
-                            writer.Write(TomlCodes.Symbol.DOUBLEQUOTED);
-                            break;
-                        case 12:
-                            writer.WriteKeyInternal((string)key);
-                            break;
-                        case 13:
-                            writer.Write(TomlCodes.Symbol.DOUBLEQUOTED);
-                            writer.WriteDateTime((DateTime)key);
-                            writer.Write(TomlCodes.Symbol.DOUBLEQUOTED);
-                            break;
-                        case 14:
-                            writer.Write(TomlCodes.Symbol.DOUBLEQUOTED);
-                            writer.WriteDateTimeOffset((DateTimeOffset)key);
-                            writer.Write(TomlCodes.Symbol.DOUBLEQUOTED);
-                            break;
-                        case 15:
-                            writer.Write(TomlCodes.Symbol.DOUBLEQUOTED);
-                            writer.WriteDateOnly((DateOnly)key);
-                            writer.Write(TomlCodes.Symbol.DOUBLEQUOTED);
-                            break;
-                        case 16:
-                            writer.Write(TomlCodes.Symbol.DOUBLEQUOTED);
-                            writer.WriteTimeOnly((TimeOnly)key);
-                            writer.Write(TomlCodes.Symbol.DOUBLEQUOTED);
-                            break;
-                    }
-                }
-                else
-                {
-                    ExceptionHelper.ThrowSerializationFailedAsKey(target.GetType());
-                }
-                writer.WriteEqual();
-                options.Resolver.GetFormatter<object>()!.Serialize(ref writer, value!, options);
-
-            } while (en.MoveNext());
+                    writer.Write(TomlCodes.Symbol.COMMA);
+                    writer.WriteSpace();
+                    WriteKey(ref writer, en.Entry.Key, target);
+                    writer.WriteEqual();
+                    formatter.Serialize(ref writer, en.Entry.Value!, options);
+                } while (en.MoveNext());
+            }
         }
         writer.EndInlineTable();
+        writer.EndCurrentState();
+    }
+
+    private static void WriteKey(ref Utf8TomlDocumentWriter writer, object key, Hashtable target)
+    {
+        if (!PrimitiveObjectFormatter.TryGetJumpCode(key.GetType(), out var jumpCode))
+        {
+            ExceptionHelper.ThrowSerializationFailedAsKey(target.GetType());
+            return;
+        }
+
+        switch (jumpCode)
+        {
+            case 0:
+                writer.WriteBoolean((bool)key);
+                break;
+            case 1:
+                writer.WriteInt64((byte)key);
+                break;
+            case 2:
+                writer.WriteInt64((sbyte)key);
+                break;
+            case 3:
+                writer.WriteInt64((char)key);
+                break;
+            case 4:
+                writer.WriteInt64((short)key);
+                break;
+            case 5:
+                writer.WriteInt64((int)key);
+                break;
+            case 6:
+                writer.WriteInt64((long)key);
+                break;
+            case 7:
+                writer.WriteInt64((ushort)key);
+                break;
+            case 8:
+                writer.WriteInt64((uint)key);
+                break;
+            case 9:
+                writer.WriteInt64(IntegerRangeHelper.ConvertToInt64((ulong)key));
+                break;
+            case 10:
+                writer.Write(TomlCodes.Symbol.DOUBLEQUOTED);
+                writer.WriteDouble((float)key);
+                writer.Write(TomlCodes.Symbol.DOUBLEQUOTED);
+                break;
+            case 11:
+                writer.Write(TomlCodes.Symbol.DOUBLEQUOTED);
+                writer.WriteDouble((double)key);
+                writer.Write(TomlCodes.Symbol.DOUBLEQUOTED);
+                break;
+            case 12:
+                writer.WriteKeyInternal((string)key);
+                break;
+            case 13:
+                writer.Write(TomlCodes.Symbol.DOUBLEQUOTED);
+                writer.WriteDateTime((DateTime)key);
+                writer.Write(TomlCodes.Symbol.DOUBLEQUOTED);
+                break;
+            case 14:
+                writer.Write(TomlCodes.Symbol.DOUBLEQUOTED);
+                writer.WriteDateTimeOffset((DateTimeOffset)key);
+                writer.Write(TomlCodes.Symbol.DOUBLEQUOTED);
+                break;
+            case 15:
+                writer.Write(TomlCodes.Symbol.DOUBLEQUOTED);
+                writer.WriteDateOnly((DateOnly)key);
+                writer.Write(TomlCodes.Symbol.DOUBLEQUOTED);
+                break;
+            case 16:
+                writer.Write(TomlCodes.Symbol.DOUBLEQUOTED);
+                writer.WriteTimeOnly((TimeOnly)key);
+                writer.Write(TomlCodes.Symbol.DOUBLEQUOTED);
+                break;
+        }
     }
 }

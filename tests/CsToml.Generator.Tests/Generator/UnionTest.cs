@@ -208,6 +208,22 @@ public class UnionTest
     }
 
     [Test]
+    public void SerializeDictionaryOfUnionPinnedToPocoWithHeaderStyle()
+    {
+        var target = new PinnedUnionMapHolder()
+        {
+            Map = new Dictionary<string, PinnedUnion>() { ["a"] = new PinnedUnion(new PinCaseA() { Number = 5 }) },
+        };
+        using var bytes = CsTomlSerializer.Serialize(target, Option.Header);
+
+        using var buffer = Utf8String.CreateWriter(out var writer);
+        writer.AppendLine("[Map]");
+        writer.AppendLine("a = {Number = 5}");
+        writer.Flush();
+        bytes.ByteSpan.ToArray().ShouldBe(buffer.ToArray());
+    }
+
+    [Test]
     public void SerializeUnionPinnedToPocoWithMismatchedCaseThrows()
     {
         var target = new PinnedUnionHolder() { Value = new PinnedUnion(1L) };

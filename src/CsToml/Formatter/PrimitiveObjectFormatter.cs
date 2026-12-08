@@ -113,6 +113,12 @@ public sealed class PrimitiveObjectFormatter : ITomlValueFormatter<object>
 
     public void Serialize(ref Utf8TomlDocumentWriter writer, object target, CsTomlSerializerOptions options)
     {
+        if (target == null)
+        {
+            ExceptionHelper.ThrowSerializationFailed(typeof(object));
+            return;
+        }
+
         var type = target.GetType();
         if (TypeToJumpCode.TryGetValue(type, out var jumpCode))
         {

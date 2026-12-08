@@ -240,6 +240,13 @@ public partial class PinnedUnionHolder
 }
 
 [TomlSerializedObject]
+public partial class PinnedUnionMapHolder
+{
+    [TomlValueOnSerialized]
+    public Dictionary<string, PinnedUnion> Map { get; set; }
+}
+
+[TomlSerializedObject]
 public partial class MemberPinnedHolder
 {
     [TomlValueOnSerialized]

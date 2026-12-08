@@ -442,6 +442,29 @@ internal partial class TypeLinqInterface
 }
 
 [TomlSerializedObject]
+internal partial class TypeGroupingArrayOfTable
+{
+    [TomlValueOnSerialized]
+    public IGrouping<string, int> Grouping { get; set; }
+
+    [TomlValueOnSerialized]
+    public List<IGrouping<string, TestStruct>> Groupings { get; set; }
+
+    [TomlValueOnSerialized]
+    public IGrouping<string, TestStruct> Last { get; set; }
+}
+
+[TomlSerializedObject]
+internal partial class TypeHashtableArrayOfTable
+{
+    [TomlValueOnSerialized]
+    public List<Hashtable> Tables { get; set; }
+
+    [TomlValueOnSerialized]
+    public Dictionary<string, Hashtable> Map { get; set; }
+}
+
+[TomlSerializedObject]
 internal partial class TypeDictionary
 {
     [TomlValueOnSerialized()]
@@ -526,6 +549,63 @@ internal partial class TypeArrayOfTable3
 
     [TomlValueOnSerialized()]
     public TestStruct[]? TestStructs { get; set; }
+}
+
+[TomlSerializedObject]
+internal partial class TypeObjectDictionaryArrayOfTable
+{
+    [TomlValueOnSerialized]
+    public string Name { get; set; }
+
+    [TomlValueOnSerialized]
+    public List<Dictionary<string, TestStruct>> Maps { get; set; }
+}
+
+[TomlSerializedObject]
+internal partial class TypeObjectValue
+{
+    [TomlValueOnSerialized]
+    public object Value { get; set; }
+
+    [TomlValueOnSerialized]
+    public int Number { get; set; }
+}
+
+[TomlSerializedObject]
+internal partial class TypeObjectValueArrayOfTable
+{
+    [TomlValueOnSerialized]
+    public List<TypeObjectValue> Items { get; set; }
+}
+
+[TomlSerializedObject]
+internal partial class TypeTableArrayBeforeNonTableArray
+{
+    [TomlValueOnSerialized]
+    public TestStruct[] Items { get; set; }
+
+    [TomlValueOnSerialized]
+    public List<List<int>> Lists { get; set; }
+
+    [TomlValueOnSerialized]
+    public List<int>[] Arrays { get; set; }
+
+    [TomlValueOnSerialized]
+    public List<ArrayList> ArrayLists { get; set; }
+}
+
+[TomlSerializedObject]
+internal partial class TypePriorityQueueArray
+{
+    [TomlValueOnSerialized]
+    public List<PriorityQueue<string, int>> Queues { get; set; }
+}
+
+[TomlSerializedObject]
+internal partial class TypeObjectElementArray
+{
+    [TomlValueOnSerialized]
+    public List<object> Tables { get; set; }
 }
 
 [TomlSerializedObject]

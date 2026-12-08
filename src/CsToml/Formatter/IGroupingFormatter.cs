@@ -57,18 +57,23 @@ public sealed class IGroupingFormatter<TKey, TValue> : ITomlValueFormatter<IGrou
         var keyFormatter = options.Resolver.GetFormatter<TKey>();
         var valueFormatter = options.Resolver.GetFormatter<IEnumerable<TValue>>();
 
-        if (!writer.IsRoot)
+        if (writer.IsRoot || writer.State == TomlValueState.ArrayOfTableForMulitiLine)
+        {
+            keyFormatter!.Serialize(ref writer, target.Key, options);
+            writer.WriteEqual();
             writer.BeginCurrentState(TomlValueState.ArrayOfTable);
+            valueFormatter!.Serialize(ref writer, target, options);
+            writer.EndCurrentState();
+            return;
+        }
 
-        writer.BeginScope();
+        writer.BeginCurrentState(TomlValueState.ArrayOfTable);
+        writer.BeginInlineTable();
         keyFormatter!.Serialize(ref writer, target.Key, options);
         writer.WriteEqual();
         valueFormatter!.Serialize(ref writer, target, options);
-        writer.EndScope();
-
-        if (!writer.IsRoot)
-            writer.EndCurrentState();
-
+        writer.EndInlineTable();
+        writer.EndCurrentState();
     }
 
     [DebuggerDisplay("Key = {Key}")]
