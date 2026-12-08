@@ -105,6 +105,17 @@ internal static class FormatterTypeMetaData
         { "global::System.Lazy<>", "LazyFormatter<TYPEPARAMETER>" },
     };
 
+    private static readonly HashSet<string> nonTableBuiltInTypes = new()
+    {
+        "global::System.Collections.ArrayList",
+        "global::System.Collections.Generic.PriorityQueue<,>",
+        "global::System.Numerics.Complex<>",
+        "global::System.Numerics.BFloat16",
+        "global::System.Numerics.Decimal32",
+        "global::System.Numerics.Decimal64",
+        "global::System.Numerics.Decimal128",
+    };
+
     private static readonly HashSet<string> builtInFormatterTypeMap = new()
     {
         "bool",
@@ -429,6 +440,65 @@ internal static class FormatterTypeMetaData
         }
 
         return false;
+    }
+
+    public static bool CanBeTable(ITypeSymbol type)
+    {
+        var visitedUnions = new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default);
+        while (true)
+        {
+            if (TryGetNullableParameterType(type, out var nullableType))
+            {
+                type = nullableType!;
+                continue;
+            }
+
+            if (type is INamedTypeSymbol unionSymbol && UnionSymbolAnalyzer.IsUnionWithCases(unionSymbol))
+            {
+                if (!visitedUnions.Add(unionSymbol) || UnionSymbolAnalyzer.GetTypeLevelPinnedCase(unionSymbol) is not { } pinnedType)
+                {
+                    return true;
+                }
+                type = pinnedType;
+                continue;
+            }
+
+            if (type is INamedTypeSymbol { IsGenericType: true } namedType)
+            {
+                var unboundType = namedType.ConstructUnboundGenericType().ToFullFormatString();
+                if (unboundType == "global::System.Linq.IGrouping<,>")
+                {
+                    return true;
+                }
+                if (builtInGenericFormatterTypes.ContainsKey(unboundType) || nonTableBuiltInTypes.Contains(unboundType))
+                {
+                    return false;
+                }
+                if (otherGenericFormatterTypes.ContainsKey(unboundType))
+                {
+                    type = namedType.TypeArguments[0];
+                    continue;
+                }
+            }
+            break;
+        }
+
+        if (nonTableBuiltInTypes.Contains(type.ToFullFormatString()))
+        {
+            return false;
+        }
+
+        return GetTomlSerializationKind(type) switch
+        {
+            TomlSerializationKind.Primitive or
+            TomlSerializationKind.PrimitiveArray or
+            TomlSerializationKind.PrimitiveCollection or
+            TomlSerializationKind.Enum or
+            TomlSerializationKind.Object or
+            TomlSerializationKind.TomlSerializedObjectArray or
+            TomlSerializationKind.TomlSerializedObjectCollection => false,
+            _ => true,
+        };
     }
 
     public static bool TryGetNullableParameterType(ITypeSymbol typeSymbol, out ITypeSymbol? nullableType)

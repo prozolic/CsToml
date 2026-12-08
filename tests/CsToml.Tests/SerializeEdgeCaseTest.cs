@@ -1,4 +1,5 @@
-﻿using System.Collections;
+﻿using CsToml.Error;
+using System.Collections;
 using Utf8StringInterpolation;
 
 namespace CsToml.Tests;
@@ -87,6 +88,37 @@ public class SerializeEdgeCaseTest
         using var serialized = CsTomlSerializer.SerializeValueType(value);
 
         serialized.ByteSpan.ToArray().ShouldBe("{\"2024-01-03\" = 2, \"2024-01-02\" = 1}"u8.ToArray());
+    }
+
+    [Test]
+    public void Hashtable_NestedDictionaryWithTableHeaderStyle()
+    {
+        var value = new Hashtable { ["a"] = new Dictionary<string, object?> { ["x"] = 1 } };
+        var options = CsTomlSerializerOptions.Default with { SerializeOptions = new() { TableStyle = TomlTableStyle.Header } };
+        using var serialized = CsTomlSerializer.SerializeValueType(value, options);
+
+        serialized.ByteSpan.ToArray().ShouldBe("{a = {x = 1} }"u8.ToArray());
+    }
+
+    [Test]
+    public void ObjectValue_NullThrowsSerializeException()
+    {
+        var value = new Dictionary<string, object?> { ["a"] = null };
+
+        Should.Throw<CsTomlSerializeException>(() => CsTomlSerializer.Serialize(value));
+    }
+
+    [Test]
+    public void Hashtable_RootKeyValueLines()
+    {
+        var value = new Hashtable { ["a"] = new Dictionary<string, object?> { ["x"] = 1 } };
+        using var serialized = CsTomlSerializer.Serialize(value);
+
+        using var buffer = Utf8String.CreateWriter(out var writer);
+        writer.AppendLine("a = {x = 1}");
+        writer.Flush();
+
+        serialized.ByteSpan.ToArray().ShouldBe(buffer.ToArray());
     }
 
     [Test]

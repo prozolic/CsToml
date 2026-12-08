@@ -66,10 +66,11 @@ public abstract class DictionaryBaseFormatter<TKey, TValue, TDictionary, TMediat
                 : applyHeaderStyle ? TomlValueState.Table : TomlValueState.ArrayOfTable;
             writer.BeginCurrentState(state);
         }
+        var inlineValue = writer.State != TomlValueState.ArrayOfTable;
 
         KeyValuePair<TKey, TValue> current;
         var enumerator = applyHeaderStyle ? target.OrderBy(x => x.Value is IDictionary).GetEnumerator() : target.GetEnumerator();
-        using (IEnumerator<KeyValuePair<TKey, TValue>> en = enumerator)
+        using (var en = enumerator)
         {
             if (!writer.IsRoot)
             {
@@ -81,7 +82,7 @@ public abstract class DictionaryBaseFormatter<TKey, TValue, TDictionary, TMediat
             }
 
             current = en.Current;
-            SerializeKeyValue(ref writer, applyHeaderStyle, current, options);
+            SerializeKeyValue(ref writer, applyHeaderStyle, inlineValue, current, options);
             if (!en.MoveNext())
             {
                 goto ENDKEYVALUE;
@@ -92,7 +93,7 @@ public abstract class DictionaryBaseFormatter<TKey, TValue, TDictionary, TMediat
                 if (!(applyHeaderStyle && current.Value is IDictionary))
                     writer.EndKeyValue();
                 current = en.Current;
-                SerializeKeyValue(ref writer, applyHeaderStyle, en.Current, options);
+                SerializeKeyValue(ref writer, applyHeaderStyle, inlineValue, en.Current, options);
             } while (en.MoveNext());
         }
     ENDKEYVALUE:
@@ -103,7 +104,7 @@ public abstract class DictionaryBaseFormatter<TKey, TValue, TDictionary, TMediat
         if (!writer.IsRoot)
             writer.EndCurrentState();
 
-        static void SerializeKeyValue(ref Utf8TomlDocumentWriter writer, bool applyHeaderStyle, KeyValuePair<TKey, TValue> pair, CsTomlSerializerOptions options)
+        static void SerializeKeyValue(ref Utf8TomlDocumentWriter writer, bool applyHeaderStyle, bool inlineValue, KeyValuePair<TKey, TValue> pair, CsTomlSerializerOptions options)
         {
             var (key, value) = pair;
 
@@ -135,7 +136,16 @@ public abstract class DictionaryBaseFormatter<TKey, TValue, TDictionary, TMediat
             {
                 writer.WriteKeyForPrimitive(key);
                 writer.WriteEqual();
-                options.Resolver.GetFormatter<TValue>()!.Serialize(ref writer, value!, options);
+                if (inlineValue)
+                {
+                    writer.BeginCurrentState(TomlValueState.ArrayOfTable);
+                    options.Resolver.GetFormatter<TValue>()!.Serialize(ref writer, value!, options);
+                    writer.EndCurrentState();
+                }
+                else
+                {
+                    options.Resolver.GetFormatter<TValue>()!.Serialize(ref writer, value!, options);
+                }
             }
 
         }
