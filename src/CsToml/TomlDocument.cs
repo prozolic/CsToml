@@ -57,7 +57,6 @@ public partial class TomlDocument
         TomlTable? aotCurrentElement = null;
 
         var parser = new CsTomlParser(ref reader, options);
-        currentTable.EnsureCapacity(parser.reader.EstimateDirectKeyCount());
 
         while (parser.Read())
         {
@@ -107,7 +106,10 @@ public partial class TomlDocument
 
                         currentTable = currentTable.AddTableHeaderKeyLastTable(tableHeaderKey);
                         var structuralMirror = tableMirror?.TryGetMirrorChild(tableHeaderKey);
-                        currentTable.EnsureCapacity(structuralMirror is { Count: > 0 } ? structuralMirror.Count : parser.reader.EstimateDirectKeyCount());
+                        if (structuralMirror is not null)
+                        {
+                            currentTable.EnsureCapacity(structuralMirror.Count);
+                        }
                         tableKeyMirror = structuralMirror ?? previousTable;
                         previousTable = currentTable;
                         commentOwner = currentTable;
@@ -123,7 +125,10 @@ public partial class TomlDocument
                             readArrayOfTableHeaderResult = parser.reader.ReadArrayOfTableHeaderKey(false, currentTable, out arrayOfTableHeaderKey);
                         }
                         currentTable = currentTable.AddArrayOfTableHeaderKeyLastTable(arrayOfTableHeaderKey, out var tableArray, out aotPreviousElement);
-                        currentTable.EnsureCapacity(aotPreviousElement is { Count: > 0 } ? aotPreviousElement.Count : parser.reader.EstimateDirectKeyCount());
+                        if (aotPreviousElement is not null)
+                        {
+                            currentTable.EnsureCapacity(aotPreviousElement.Count);
+                        }
                         aotCurrentElement = currentTable;
                         tableKeyMirror = aotPreviousElement;
                         previousTable = currentTable;

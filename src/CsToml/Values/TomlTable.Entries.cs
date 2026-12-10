@@ -30,26 +30,14 @@ internal sealed partial class TomlTable
 
     internal KeyValuePairEnumerator KeyValuePairs => new(this);
 
-    // Largest initial capacity EnsureCapacity may allocate. Keeps a wildly overestimated
-    // hint (e.g. '=' bytes inside huge strings) from over-allocating; larger tables
-    // simply grow through Reserve as before.
-    private const int MaxInitialCapacity = 1103;
-
-    // Used when the estimate saturates MaxInitialCapacity: such a table will keep growing
-    // past the initial allocation, so it must start on the default Reserve chain.
-    // An off-chain start such as 1103 strands large tables on the 1103→2333→4861→10103 chain.
-    private const int SaturatedInitialCapacity = 919;
-
-    internal void EnsureCapacity(int estimatedCount)
+    internal void EnsureCapacity(int count)
     {
-        if (buckets.Length != 0 || estimatedCount <= 0)
+        if (buckets.Length != 0 || count <= 0)
         {
             return;
         }
 
-        var capacity = estimatedCount <= MaxInitialCapacity
-            ? HashHelpers.GetPrime(estimatedCount)
-            : SaturatedInitialCapacity;
+        var capacity = HashHelpers.GetPrime(count);
         entries = new Entry[capacity];
         buckets = new int[capacity];
     }
