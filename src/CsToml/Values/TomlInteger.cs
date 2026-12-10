@@ -6,16 +6,10 @@ using System.Runtime.CompilerServices;
 
 namespace CsToml.Values;
 
-internal interface ITomlIntegerCreator<T>
-    where T : TomlInteger
-{
-    static abstract T Create(long value);
-}
-
 [DebuggerDisplay("{Value}")]
 internal abstract partial class TomlInteger : TomlValue
 {
-    public static TomlInteger Zero => Cache<TomlDefaultInteger>.Values[1];
+    public static readonly TomlInteger Zero = new TomlDefaultInteger(0);
 
     public long Value { get; init; }
 
@@ -62,7 +56,7 @@ internal abstract partial class TomlInteger : TomlValue
     {
         if (Utf8Parser.TryParse(bytes, out long value, out int _))
         {
-            return TomlDefaultInteger.Create(value);
+            return new TomlDefaultInteger(value);
         }
 
         ExceptionHelper.ThrowFailedToParseToNumeric();
@@ -94,22 +88,8 @@ internal abstract partial class TomlInteger : TomlValue
         return TomlHexInteger.Create(bytes);
     }
 
-    private sealed class TomlDefaultInteger(long value) : TomlInteger(value), ITomlIntegerCreator<TomlDefaultInteger>
+    private sealed class TomlDefaultInteger(long value) : TomlInteger(value)
     {
-        static TomlDefaultInteger ITomlIntegerCreator<TomlDefaultInteger>.Create(long value)
-        {
-            return new TomlDefaultInteger(value);
-        }
-
-        public static TomlDefaultInteger Create(long value)
-        {
-            if ((ulong)(value + 1) < (ulong)CacheHelper.Length)
-            {
-                return Cache<TomlDefaultInteger>.Values[value + 1];
-            }
-            return new TomlDefaultInteger(value);
-        }
-
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal override void ToTomlString(ref Utf8TomlDocumentWriter writer)
         {
@@ -117,21 +97,11 @@ internal abstract partial class TomlInteger : TomlValue
         }
     }
 
-    private sealed class TomlBinaryInteger(long value) : TomlInteger(value), ITomlIntegerCreator<TomlBinaryInteger>
+    private sealed class TomlBinaryInteger(long value) : TomlInteger(value)
     {
-        static TomlBinaryInteger ITomlIntegerCreator<TomlBinaryInteger>.Create(long value)
-        {
-            return new TomlBinaryInteger(value);
-        }
-
         public static TomlBinaryInteger Create(ReadOnlySpan<byte> bytes)
         {
-            var value = ParseBinaryValue(bytes);
-            if ((ulong)(value + 1) < (ulong)CacheHelper.Length)
-            {
-                return Cache<TomlBinaryInteger>.Values[value + 1];
-            }
-            return new TomlBinaryInteger(value);
+            return new TomlBinaryInteger(ParseBinaryValue(bytes));
         }
 
         private static long ParseBinaryValue(ReadOnlySpan<byte> bytes)
@@ -159,21 +129,11 @@ internal abstract partial class TomlInteger : TomlValue
         }
     }
 
-    private sealed class TomlOctalInteger(long value) : TomlInteger(value), ITomlIntegerCreator<TomlOctalInteger>
+    private sealed class TomlOctalInteger(long value) : TomlInteger(value)
     {
-        static TomlOctalInteger ITomlIntegerCreator<TomlOctalInteger>.Create(long value)
-        {
-            return new TomlOctalInteger(value);
-        }
-
         public static TomlOctalInteger Create(ReadOnlySpan<byte> bytes)
         {
-            var value = ParseOctalValue(bytes);
-            if ((ulong)(value + 1) < (ulong)CacheHelper.Length)
-            {
-                return Cache<TomlOctalInteger>.Values[value + 1];
-            }
-            return new TomlOctalInteger(value);
+            return new TomlOctalInteger(ParseOctalValue(bytes));
         }
 
         private static long ParseOctalValue(ReadOnlySpan<byte> bytes)
@@ -226,21 +186,11 @@ internal abstract partial class TomlInteger : TomlValue
         }
     }
 
-    private sealed class TomlHexInteger(long value) : TomlInteger(value), ITomlIntegerCreator<TomlHexInteger>
+    private sealed class TomlHexInteger(long value) : TomlInteger(value)
     {
-        static TomlHexInteger ITomlIntegerCreator<TomlHexInteger>.Create(long value)
-        {
-            return new TomlHexInteger(value);
-        }
-
         public static TomlHexInteger Create(ReadOnlySpan<byte> bytes)
         {
-            var value = ParseHexValue(bytes);
-            if ((ulong)(value + 1) < (ulong)CacheHelper.Length)
-            {
-                return Cache<TomlHexInteger>.Values[value + 1];
-            }
-            return new TomlHexInteger(value);
+            return new TomlHexInteger(ParseHexValue(bytes));
         }
 
         private static long ParseHexValue(ReadOnlySpan<byte> bytes)
@@ -298,31 +248,6 @@ internal abstract partial class TomlInteger : TomlValue
         internal override void ToTomlString(ref Utf8TomlDocumentWriter writer)
         {
             writer.WriteInt64InHexFormat(Value);
-        }
-    }
-
-    private readonly struct Cache<T> where T : TomlInteger, ITomlIntegerCreator<T>
-    {
-        internal static readonly T[] Values;
-
-        static Cache()
-        {
-            Values = CacheHelper.Create<T>();
-        }
-    }
-
-    private static class CacheHelper
-    {
-        public static readonly int Length = 10;
-
-        internal static T[] Create<T>() where T : TomlInteger, ITomlIntegerCreator<T>
-        {
-            var array = new T[Length];
-            for (int i = 0; i < array.Length; i++)
-            {
-                array[i] = T.Create(i - 1);
-            }
-            return array;
         }
     }
 }

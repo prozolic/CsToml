@@ -37,42 +37,6 @@ internal ref struct CsTomlReader
         LineNumber = 1;
     }
 
-    // Scanning past this window is pointless: TomlTable.MaxInitialCapacity (1103)
-    // keys at a realistic line length already fit in 32KB, so the estimate saturates anyway.
-    private const int EstimateScanWindow = 32 * 1024;
-
-    public readonly int EstimateDirectKeyCount()
-    {
-        // Estimates how many key/value pairs follow before the next table header by counting '='
-        // bytes up to the next "\n[" occurrence. Multi-line strings, comments, dotted keys and
-        // inline tables make this an upper-bound estimate, not an exact count; it only seeds the
-        // node dictionary capacity and never affects parsing semantics.
-        if (!sequenceReader.IsFullSpan)
-        {
-            return 0;
-        }
-
-        var span = sequenceReader.UnreadSpan;
-        if (span.Length == 0 || span[0] == TomlCodes.Symbol.LEFTSQUAREBRACKET)
-        {
-            return 0;
-        }
-        if (span.Length > EstimateScanWindow)
-        {
-            span = span.Slice(0, EstimateScanWindow);
-        }
-
-        ReadOnlySpan<byte> nextHeader = [TomlCodes.Symbol.LINEFEED, TomlCodes.Symbol.LEFTSQUAREBRACKET];
-        var end = span.IndexOf(nextHeader);
-        if (end >= 0)
-        {
-            span = span.Slice(0, end);
-        }
-
-        // SIMD-accelerated count of '=' bytes in the span.
-        return span.Count(TomlCodes.Symbol.EQUAL);
-    }
-
     public TomlString ReadComment()
     {
         Advance(1); // #
