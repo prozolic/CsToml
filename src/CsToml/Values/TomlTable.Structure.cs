@@ -23,14 +23,14 @@ internal sealed partial class TomlTable
         return CollectionsMarshal.AsSpan(list).Slice(start, commentCount);
     }
 
-    internal bool TryGetKey(ReadOnlySpan<byte> key, out TomlDottedKey foundKey)
+    internal bool TryGetKey(ReadOnlySpan<byte> key, int hashCode, out TomlDottedKey foundKey)
     {
-        return TryGetValueCore(key, ByteArrayHash.ToInt32(key), out foundKey, out _);
+        return TryGetValueCore(key, hashCode, out foundKey, out _);
     }
 
-    internal TomlTable? TryGetMirrorChild(TomlDottedKey key)
+    internal TomlTable? TryGetMirrorChild(in TomlHashedKey hashedKey)
     {
-        ref var entry = ref FindEntry(key, key.GetHashCodeFast());
+        ref var entry = ref FindEntry(hashedKey.Key, hashedKey.HashCode);
         if (Unsafe.IsNullRef(ref entry))
         {
             return null;
@@ -44,9 +44,10 @@ internal sealed partial class TomlTable
         return value as TomlTable;
     }
 
-    internal TomlTable GetOrAddArrayOfTableHeaderKeyTable(TomlDottedKey key)
+    internal TomlTable GetOrAddArrayOfTableHeaderKeyTable(in TomlHashedKey hashedKey)
     {
-        var hashCode = key.GetHashCodeFast();
+        var key = hashedKey.Key;
+        var hashCode = hashedKey.HashCode;
         ref var entry = ref FindEntry(key, hashCode);
         if (Unsafe.IsNullRef(ref entry))
         {
@@ -67,9 +68,10 @@ internal sealed partial class TomlTable
         return default;
     }
 
-    internal TomlTable AddArrayOfTableHeaderKeyLastTable(TomlDottedKey key, out TomlTableArray tableArray, out TomlTable? previousTable)
+    internal TomlTable AddArrayOfTableHeaderKeyLastTable(in TomlHashedKey hashedKey, out TomlTableArray tableArray, out TomlTable? previousTable)
     {
-        var hashCode = key.GetHashCodeFast();
+        var key = hashedKey.Key;
+        var hashCode = hashedKey.HashCode;
         ref var entry = ref FindEntry(key, hashCode);
         TomlTableArray? array;
         if (Unsafe.IsNullRef(ref entry))
@@ -99,9 +101,10 @@ internal sealed partial class TomlTable
         return table;
     }
 
-    internal TomlTable GetOrAddTableHeaderKeyTable(TomlDottedKey key, out bool newTable)
+    internal TomlTable GetOrAddTableHeaderKeyTable(in TomlHashedKey hashedKey, out bool newTable)
     {
-        var hashCode = key.GetHashCodeFast();
+        var key = hashedKey.Key;
+        var hashCode = hashedKey.HashCode;
         ref var entry = ref FindEntry(key, hashCode);
         if (Unsafe.IsNullRef(ref entry))
         {
@@ -125,15 +128,15 @@ internal sealed partial class TomlTable
         return default;
     }
 
-    internal TomlTable AddTableHeaderKeyLastTable(TomlDottedKey key)
+    internal TomlTable AddTableHeaderKeyLastTable(in TomlHashedKey hashedKey)
     {
-        var table = GetOrAddTableHeaderKeyTable(key, out var newTable);
+        var table = GetOrAddTableHeaderKeyTable(hashedKey, out var newTable);
 
         if (!newTable)
         {
             if (table.IsTableHeaderDefinitionPosition || !table.IsTableHeader)
             {
-                ExceptionHelper.ThrowTableHeaderIsDefined(key.Utf16String);
+                ExceptionHelper.ThrowTableHeaderIsDefined(hashedKey.Key.Utf16String);
             }
         }
 
@@ -141,9 +144,10 @@ internal sealed partial class TomlTable
         return table;
     }
 
-    internal TomlTable GetOrAddKeyTable(TomlDottedKey key)
+    internal TomlTable GetOrAddKeyTable(in TomlHashedKey hashedKey)
     {
-        var hashCode = key.GetHashCodeFast();
+        var key = hashedKey.Key;
+        var hashCode = hashedKey.HashCode;
         ref var entry = ref FindEntry(key, hashCode);
         if (Unsafe.IsNullRef(ref entry))
         {
@@ -168,12 +172,12 @@ internal sealed partial class TomlTable
         return default;
     }
 
-    internal int AddKeyValue(TomlDottedKey key, TomlValue value)
+    internal int AddKeyValue(in TomlHashedKey hashedKey, TomlValue value)
     {
-        var index = TryAdd(key, key.GetHashCodeFast(), value);
+        var index = TryAdd(hashedKey.Key, hashedKey.HashCode, value);
         if (index < 0)
         {
-            ExceptionHelper.ThrowKeyIsDefined(key);
+            ExceptionHelper.ThrowKeyIsDefined(hashedKey.Key);
         }
 
         return index;

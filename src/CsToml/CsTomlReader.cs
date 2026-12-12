@@ -190,7 +190,7 @@ internal ref struct CsTomlReader
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal ReadKeyResult ReadKey(bool first, TomlTable? mirrorTable, out TomlDottedKey key)
+    internal ReadKeyResult ReadKey(bool first, TomlTable? mirrorTable, out TomlHashedKey key)
     {
         if (spec.AllowUnicodeInBareKeys)
         {
@@ -202,7 +202,7 @@ internal ref struct CsTomlReader
         }
     }
 
-    internal ReadKeyResult ReadKeyToAllowUnicode(bool first, TomlTable? mirrorTable, out TomlDottedKey key)
+    internal ReadKeyResult ReadKeyToAllowUnicode(bool first, TomlTable? mirrorTable, out TomlHashedKey key)
     {
         key = default;
 
@@ -212,11 +212,13 @@ internal ref struct CsTomlReader
         {
             if (TomlCodes.IsDoubleQuoted(ch))
             {
-                key = ReadDoubleQuoteSingleLineString<TomlDottedKey, BasicKeyParser>(mirrorTable);
+                var basicKey = ReadBasicKey(mirrorTable, out var basicHashCode);
+                key = new TomlHashedKey(basicKey, basicHashCode);
             }
             else if (TomlCodes.IsSingleQuoted(ch))
             {
-                key = ReadSingleQuoteSingleLineString<TomlDottedKey, LiteralKeyParser>(mirrorTable);
+                var literalKey = ReadLiteralKey(mirrorTable, out var literalHashCode);
+                key = new TomlHashedKey(literalKey, literalHashCode);
             }
             else
             {
@@ -234,7 +236,8 @@ internal ref struct CsTomlReader
                         break;
                 }
 
-                key = ReadUnquotedStringToAllowUnicode(false);
+                var unquotedKey = ReadUnquotedStringToAllowUnicode(false, out var hashCode);
+                key = new TomlHashedKey(unquotedKey, hashCode);
             }
 
             SkipWhiteSpace();
@@ -269,7 +272,7 @@ internal ref struct CsTomlReader
         return ReadKeyResult.Failed;
     }
 
-    internal ReadKeyResult ReadKeyToDisallowUnicode(bool first, TomlTable? mirrorTable, out TomlDottedKey key)
+    internal ReadKeyResult ReadKeyToDisallowUnicode(bool first, TomlTable? mirrorTable, out TomlHashedKey key)
     {
         key = default;
 
@@ -280,34 +283,22 @@ internal ref struct CsTomlReader
             // The first character of a bare key must be a letter, digit, or underscore (A-Za-z0-9_-).
             if (TomlCodes.IsBareKey(ch))
             {
-                key = ReadUnquotedString<NotTableHeaderMarker>(mirrorTable);
+                var unquotedKey = ReadUnquotedString<NotTableHeaderMarker>(mirrorTable, out var hashCode);
+                key = new TomlHashedKey(unquotedKey, hashCode);
             }
             else if (TomlCodes.IsDoubleQuoted(ch))
             {
-                key = ReadDoubleQuoteSingleLineString<TomlDottedKey, BasicKeyParser>(mirrorTable);
+                var basicKey = ReadBasicKey(mirrorTable, out var basicHashCode);
+                key = new TomlHashedKey(basicKey, basicHashCode);
             }
             else if (TomlCodes.IsSingleQuoted(ch))
             {
-                key = ReadSingleQuoteSingleLineString<TomlDottedKey, LiteralKeyParser>(mirrorTable);
+                var literalKey = ReadLiteralKey(mirrorTable, out var literalHashCode);
+                key = new TomlHashedKey(literalKey, literalHashCode);
             }
             else
             {
-                switch (ch)
-                {
-                    case TomlCodes.Symbol.EQUAL:
-                        ExceptionHelper.ThrowBareKeyIsEmpty();
-                        break;
-                    case TomlCodes.Symbol.DOT:
-                        if (first)
-                        {
-                            ExceptionHelper.ThrowTheDotIsDefinedFirst();
-                        }
-                        ExceptionHelper.ThrowDotsAreUsedMoreThanOnce();
-                        break;
-                    default:
-                        ExceptionHelper.ThrowKeyContainsInvalid(ch);
-                        break;
-                }
+                ThrowIfNextByteIsInvalid(first, ch);
                 return ReadKeyResult.Failed;
             }
 
@@ -341,10 +332,31 @@ internal ref struct CsTomlReader
         }
 
         return ReadKeyResult.Failed;
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        void ThrowIfNextByteIsInvalid(bool first, byte ch)
+        {
+            switch (ch)
+            {
+                case TomlCodes.Symbol.EQUAL:
+                    ExceptionHelper.ThrowBareKeyIsEmpty();
+                    break;
+                case TomlCodes.Symbol.DOT:
+                    if (first)
+                    {
+                        ExceptionHelper.ThrowTheDotIsDefinedFirst();
+                    }
+                    ExceptionHelper.ThrowDotsAreUsedMoreThanOnce();
+                    break;
+                default:
+                    ExceptionHelper.ThrowKeyContainsInvalid(ch);
+                    break;
+            }
+        }
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal ReadKeyResult ReadTableHeaderKey(bool first, TomlTable? mirrorTable, out TomlDottedKey key)
+    internal ReadKeyResult ReadTableHeaderKey(bool first, TomlTable? mirrorTable, out TomlHashedKey key)
     {
         if (spec.AllowUnicodeInBareKeys)
         {
@@ -356,7 +368,7 @@ internal ref struct CsTomlReader
         }
     }
 
-    internal ReadKeyResult ReadTableHeaderKeyToAllowUnicode(bool first, TomlTable? mirrorTable, out TomlDottedKey key)
+    internal ReadKeyResult ReadTableHeaderKeyToAllowUnicode(bool first, TomlTable? mirrorTable, out TomlHashedKey key)
     {
         key = default;
 
@@ -366,11 +378,13 @@ internal ref struct CsTomlReader
         {
             if (TomlCodes.IsDoubleQuoted(ch))
             {
-                key = ReadDoubleQuoteSingleLineString<TomlDottedKey, BasicKeyParser>(mirrorTable);
+                var basicKey = ReadBasicKey(mirrorTable, out var basicHashCode);
+                key = new TomlHashedKey(basicKey, basicHashCode);
             }
             else if (TomlCodes.IsSingleQuoted(ch))
             {
-                key = ReadSingleQuoteSingleLineString<TomlDottedKey, LiteralKeyParser>(mirrorTable);
+                var literalKey = ReadLiteralKey(mirrorTable, out var literalHashCode);
+                key = new TomlHashedKey(literalKey, literalHashCode);
             }
             else
             {
@@ -388,7 +402,8 @@ internal ref struct CsTomlReader
                         break;
                 }
 
-                key = ReadUnquotedStringToAllowUnicode(true);
+                var unquotedKey = ReadUnquotedStringToAllowUnicode(true, out var hashCode);
+                key = new TomlHashedKey(unquotedKey, hashCode);
             }
 
             SkipWhiteSpace();
@@ -423,7 +438,7 @@ internal ref struct CsTomlReader
         return ReadKeyResult.Failed;
     }
 
-    internal ReadKeyResult ReadTableHeaderKeyToDisallowUnicode(bool first, TomlTable? mirrorTable, out TomlDottedKey key)
+    internal ReadKeyResult ReadTableHeaderKeyToDisallowUnicode(bool first, TomlTable? mirrorTable, out TomlHashedKey key)
     {
         key = default;
 
@@ -434,33 +449,22 @@ internal ref struct CsTomlReader
             // The first character of a bare key must be a letter, digit, or underscore (A-Za-z0-9_-).
             if (TomlCodes.IsBareKey(ch))
             {
-                key = ReadUnquotedString<TableHeaderMarker>(mirrorTable);
+                var unquotedKey = ReadUnquotedString<TableHeaderMarker>(mirrorTable, out var hashCode);
+                key = new TomlHashedKey(unquotedKey, hashCode);
             }
             else if (TomlCodes.IsDoubleQuoted(ch))
             {
-                key = ReadDoubleQuoteSingleLineString<TomlDottedKey, BasicKeyParser>(mirrorTable);
+                var basicKey = ReadBasicKey(mirrorTable, out var basicHashCode);
+                key = new TomlHashedKey(basicKey, basicHashCode);
             }
             else if (TomlCodes.IsSingleQuoted(ch))
             {
-                key = ReadSingleQuoteSingleLineString<TomlDottedKey, LiteralKeyParser>(mirrorTable);
+                var literalKey = ReadLiteralKey(mirrorTable, out var literalHashCode);
+                key = new TomlHashedKey(literalKey, literalHashCode);
             }
             else
             {
-                switch (ch)
-                {
-                    case TomlCodes.Symbol.DOT:
-                        if (first)
-                        {
-                            ExceptionHelper.ThrowTheDotIsDefinedFirst();
-                        }
-                        ExceptionHelper.ThrowDotsAreUsedMoreThanOnce();
-                        break;
-                    case TomlCodes.Symbol.RIGHTSQUAREBRACKET:
-                        ExceptionHelper.ThrowBareKeyIsEmpty();
-                        break;
-                }
-
-                ExceptionHelper.ThrowTableHeaderContainsInvalid(ch);
+                ThrowIfNextByteIsInvalid(first, ch);
                 return ReadKeyResult.Failed;
             }
 
@@ -494,10 +498,30 @@ internal ref struct CsTomlReader
         }
 
         return ReadKeyResult.Failed;
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        void ThrowIfNextByteIsInvalid(bool first, byte ch)
+        {
+            switch (ch)
+            {
+                case TomlCodes.Symbol.DOT:
+                    if (first)
+                    {
+                        ExceptionHelper.ThrowTheDotIsDefinedFirst();
+                    }
+                    ExceptionHelper.ThrowDotsAreUsedMoreThanOnce();
+                    break;
+                case TomlCodes.Symbol.RIGHTSQUAREBRACKET:
+                    ExceptionHelper.ThrowBareKeyIsEmpty();
+                    break;
+            }
+
+            ExceptionHelper.ThrowTableHeaderContainsInvalid(ch);
+        }
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal ReadKeyResult ReadArrayOfTableHeaderKey(bool first, TomlTable? mirrorTable, out TomlDottedKey key)
+    internal ReadKeyResult ReadArrayOfTableHeaderKey(bool first, TomlTable? mirrorTable, out TomlHashedKey key)
     {
         if (spec.AllowUnicodeInBareKeys)
         {
@@ -509,7 +533,7 @@ internal ref struct CsTomlReader
         }
     }
 
-    internal ReadKeyResult ReadArrayOfTableHeaderKeyToAllowUnicode(bool first, TomlTable? mirrorTable, out TomlDottedKey key)
+    internal ReadKeyResult ReadArrayOfTableHeaderKeyToAllowUnicode(bool first, TomlTable? mirrorTable, out TomlHashedKey key)
     {
         key = default;
 
@@ -519,11 +543,13 @@ internal ref struct CsTomlReader
         {
             if (TomlCodes.IsDoubleQuoted(ch))
             {
-                key = ReadDoubleQuoteSingleLineString<TomlDottedKey, BasicKeyParser>(mirrorTable);
+                var basicKey = ReadBasicKey(mirrorTable, out var basicHashCode);
+                key = new TomlHashedKey(basicKey, basicHashCode);
             }
             else if (TomlCodes.IsSingleQuoted(ch))
             {
-                key = ReadSingleQuoteSingleLineString<TomlDottedKey, LiteralKeyParser>(mirrorTable);
+                var literalKey = ReadLiteralKey(mirrorTable, out var literalHashCode);
+                key = new TomlHashedKey(literalKey, literalHashCode);
             }
             else
             {
@@ -541,7 +567,8 @@ internal ref struct CsTomlReader
                         break;
                 }
 
-                key = ReadUnquotedStringToAllowUnicode(true);
+                var unquotedKey = ReadUnquotedStringToAllowUnicode(true, out var hashCode);
+                key = new TomlHashedKey(unquotedKey, hashCode);
             }
 
             SkipWhiteSpace();
@@ -585,7 +612,7 @@ internal ref struct CsTomlReader
         return ReadKeyResult.Failed;
     }
 
-    internal ReadKeyResult ReadArrayOfTableKeyToDisallowUnicode(bool first, TomlTable? mirrorTable, out TomlDottedKey key)
+    internal ReadKeyResult ReadArrayOfTableKeyToDisallowUnicode(bool first, TomlTable? mirrorTable, out TomlHashedKey key)
     {
         key = default;
 
@@ -596,33 +623,22 @@ internal ref struct CsTomlReader
             // The first character of a bare key must be a letter, digit, or underscore (A-Za-z0-9_-).
             if (TomlCodes.IsBareKey(ch))
             {
-                key = ReadUnquotedString<TableHeaderMarker>(mirrorTable);
+                var unquotedKey = ReadUnquotedString<TableHeaderMarker>(mirrorTable, out var hashCode);
+                key = new TomlHashedKey(unquotedKey, hashCode);
             }
             else if (TomlCodes.IsDoubleQuoted(ch))
             {
-                key = ReadDoubleQuoteSingleLineString<TomlDottedKey, BasicKeyParser>(mirrorTable);
+                var basicKey = ReadBasicKey(mirrorTable, out var basicHashCode);
+                key = new TomlHashedKey(basicKey, basicHashCode);
             }
             else if (TomlCodes.IsSingleQuoted(ch))
             {
-                key = ReadSingleQuoteSingleLineString<TomlDottedKey, LiteralKeyParser>(mirrorTable);
+                var literalKey = ReadLiteralKey(mirrorTable, out var literalHashCode);
+                key = new TomlHashedKey(literalKey, literalHashCode);
             }
             else
             {
-                switch (ch)
-                {
-                    case TomlCodes.Symbol.DOT:
-                        if (first)
-                        {
-                            ExceptionHelper.ThrowTheDotIsDefinedFirst();
-                        }
-                        ExceptionHelper.ThrowDotsAreUsedMoreThanOnce();
-                        break;
-                    case TomlCodes.Symbol.RIGHTSQUAREBRACKET:
-                        ExceptionHelper.ThrowBareKeyIsEmpty();
-                        break;
-                }
-
-                ExceptionHelper.ThrowArrayOfTablesHeaderContainsInvalid(ch);
+                ThrowIfNextByteIsInvalid(first, ch);
                 return ReadKeyResult.Failed;
             }
 
@@ -665,6 +681,26 @@ internal ref struct CsTomlReader
         }
 
         return ReadKeyResult.Failed;
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        void ThrowIfNextByteIsInvalid(bool first, byte ch)
+        {
+            switch (ch)
+            {
+                case TomlCodes.Symbol.DOT:
+                    if (first)
+                    {
+                        ExceptionHelper.ThrowTheDotIsDefinedFirst();
+                    }
+                    ExceptionHelper.ThrowDotsAreUsedMoreThanOnce();
+                    break;
+                case TomlCodes.Symbol.RIGHTSQUAREBRACKET:
+                    ExceptionHelper.ThrowBareKeyIsEmpty();
+                    break;
+            }
+
+            ExceptionHelper.ThrowArrayOfTablesHeaderContainsInvalid(ch);
+        }
     }
 
     public TomlValue ReadValue(int depth)
@@ -1384,7 +1420,45 @@ internal ref struct CsTomlReader
         }
     }
 
-    internal TomlDottedKey ReadUnquotedString<TMarker>(TomlTable? mirrorTable)
+    private TomlDottedKey ReadBasicKey(TomlTable? mirrorTable, out int hashCode)
+    {
+        Advance(1);
+
+        var unreadSpan = sequenceReader.UnreadSpan;
+        var index = unreadSpan.IndexOfAny(TomlCodes.BasicStringStopChars);
+        if (index >= 0)
+        {
+            var ch = unreadSpan.At(index);
+            if (TomlCodes.IsDoubleQuoted(ch))
+            {
+                var value = unreadSpan[..index];
+                if (!Utf8.IsValid(value))
+                    ExceptionHelper.ThrowInvalidCodePoints();
+
+                Advance(index + 1);
+
+                return mirrorTable.GetKey(value, TomlStringType.Basic, out hashCode);
+            }
+            if (!TomlCodes.IsBackSlash(ch))
+            {
+                ExceptionHelper.ThrowEscapeCharactersIncluded(ch);
+            }
+        }
+
+        var key = ReadDoubleQuoteSingleLineStringSlow<TomlDottedKey, BasicKeyParser>(index, mirrorTable);
+        hashCode = ByteArrayHash.ToInt32(key.ValueSpan);
+        return key;
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private TomlDottedKey ReadLiteralKey(TomlTable? mirrorTable, out int hashCode)
+    {
+        var key = ReadSingleQuoteSingleLineString<TomlDottedKey, LiteralKeyParser>(mirrorTable);
+        hashCode = ByteArrayHash.ToInt32(key.ValueSpan);
+        return key;
+    }
+
+    internal TomlDottedKey ReadUnquotedString<TMarker>(TomlTable? mirrorTable, out int hashCode)
         where TMarker : struct
     {
         var unreadSpan = sequenceReader.UnreadSpan;
@@ -1433,11 +1507,11 @@ internal ref struct CsTomlReader
     BREAK:
         if (fullSpan)
         {
-            return mirrorTable.GetKey(unreadSpan[..totalLength], TomlStringType.Unquoted);
+            return mirrorTable.GetKey(unreadSpan[..totalLength], TomlStringType.Unquoted, out hashCode);
         }
         try
         {
-            return mirrorTable.GetKey(bufferWriter!.WrittenSpan, TomlStringType.Unquoted);
+            return mirrorTable.GetKey(bufferWriter!.WrittenSpan, TomlStringType.Unquoted, out hashCode);
         }
         finally
         {
@@ -1445,7 +1519,7 @@ internal ref struct CsTomlReader
         }
     }
 
-    internal TomlDottedKey ReadUnquotedStringToAllowUnicode(bool isTableHeader = false)
+    internal TomlDottedKey ReadUnquotedStringToAllowUnicode(bool isTableHeader, out int hashCode)
     {
         var unreadSpan = sequenceReader.UnreadSpan;
         var fullSpan = true;
@@ -1499,6 +1573,7 @@ internal ref struct CsTomlReader
             {
                 ExceptionHelper.ThrowInvalidCodePoints();
             }
+            hashCode = ByteArrayHash.ToInt32(keySpan);
             return TomlDottedKey.Create(keySpan, TomlStringType.Unquoted);
         }
         try
@@ -1508,6 +1583,7 @@ internal ref struct CsTomlReader
             {
                 ExceptionHelper.ThrowInvalidCodePoints();
             }
+            hashCode = ByteArrayHash.ToInt32(keySpan);
             return TomlDottedKey.Create(keySpan, TomlStringType.Unquoted);
         }
         finally
@@ -1689,11 +1765,11 @@ internal ref struct CsTomlReader
             var readResult = ReadKey(true, null, out var key);
             while (readResult == ReadKeyResult.FoundDot)
             {
-                table = table.GetOrAddKeyTable(key!);
+                table = table.GetOrAddKeyTable(key);
                 readResult = ReadKey(false, null, out key);
             }
 
-            table.AddKeyValue(key!, ReadValue(depth));
+            table.AddKeyValue(key, ReadValue(depth));
 
             if (spec.AllowNewlinesInInlineTables) // TOML v1.1.0
             {
