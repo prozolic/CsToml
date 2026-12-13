@@ -1,7 +1,35 @@
 ﻿# Benchmark input: a typical TOML 1.0 document.
 # Original content modeled on the manifests and toolchain files of three Rust projects:
-# ripgrep (Cargo.toml, crates/ignore/Cargo.toml), tokio (Cargo.toml, tokio/Cargo.toml)
-# and deno (Cargo.toml, cli/Cargo.toml, rust-toolchain.toml, .rustfmt.toml).
+#
+#   tokio    Cargo.toml, tokio/Cargo.toml
+#            https://github.com/tokio-rs/tokio
+#            Copyright (c) Tokio Contributors, MIT License
+#   deno     Cargo.toml, cli/Cargo.toml, rust-toolchain.toml, .rustfmt.toml
+#            https://github.com/denoland/deno
+#            Copyright 2018-2026 the Deno authors, MIT License
+#   ripgrep  Cargo.toml, crates/ignore/Cargo.toml
+#            https://github.com/BurntSushi/ripgrep
+#            Copyright (c) 2015 Andrew Gallant, dual-licensed under the Unlicense or the MIT License
+#
+# The MIT License:
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in
+# all copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
 
 # Formatter (.rustfmt.toml)
 max_width = 80
