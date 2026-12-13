@@ -69,12 +69,21 @@ internal readonly struct TomlDottedKey : IEquatable<TomlDottedKey>
     public override bool Equals(object? obj)
         => obj is TomlDottedKey other && Equals(other);
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public int GetHashCodeFast()
-        => ByteArrayHash.ToInt32(ValueSpan);
-
     public override int GetHashCode()
-        => GetHashCodeFast();
+        => ByteArrayHash.ToInt32(ValueSpan);
+}
+
+internal readonly struct TomlHashedKey
+{
+    public readonly TomlDottedKey Key;
+    public readonly int HashCode;
+
+    internal TomlHashedKey(TomlDottedKey key, int hashCode)
+    {
+        Debug.Assert(hashCode == ByteArrayHash.ToInt32(key.ValueSpan));
+        Key = key;
+        HashCode = hashCode;
+    }
 }
 
 internal readonly struct TomlWriterKey
