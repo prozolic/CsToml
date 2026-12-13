@@ -1,0 +1,667 @@
+﻿# Benchmark input: a TOML 1.0 document that is unfavorable to CsToml.
+# An instrument registry made of shapes that are valid and plausible, but miss
+# the fast paths of the parser: little text per key, table and value.
+
+schema = 3
+"caf\u00e9 \"nord\"" = 1
+'C:\lab\rig' = 2
+"測定\t室" = 3
+"" = 4
+
+# dotted keys: a table per new segment, with little or no shared prefix
+bus.can.rx.fifo.depth = 8
+bus.can.tx.gap = 2
+bus.spi.clk.div = 4
+bus.spi.cs.hold.ns = 15
+bus.i2c.addr = 0x4F
+gpio.a.p0.mode = 1
+gpio.a.p1.pull.up = true
+gpio.b.p7.irq.edge = 2
+adc.ch0.gain.num = 5
+adc.ch0.gain.den = 2
+adc.ref.mv = 2_500
+dac.out.l.trim = 0
+dac.ramp.up.us = 40
+pll.m = 12
+pll.n.int = 96
+pll.lock.to.ms = 9
+fan.f1.pwm.hz = 25_000
+fan.f1.pid.p = 0.5
+fan.f2.pwm.hz = 18_000
+led.ok.rgb = [0, 255, 0]
+led.err.blink.hz = 4
+wdt.s0.on = true
+wdt.s1.kick.ms = 250
+rtc.cal.ppm = -1.5
+rtc.wake.at = 07:30:00
+usb.ep.1.in.sz = 64
+eth.mac.tx.q = 4
+eth.phy.an = true
+eth.phy."link.up".led = 1
+mem.sram.b0.ws = 0
+mem.nor.page = 256
+dma.c0.src.inc = true
+dma.c1.burst = 0o10
+pwr.ldo.a.mv = 1_800
+pwr.dcdc.sw.khz = 2_200
+log.uart.tx.lvl = 3
+rf.l1.agc.db = 1
+gps.l5.sv.min = 8
+imu.ax.lp.hz = 6
+mic.l.hp.hz = 4
+cam.f.ae.ev = 2
+lid.t.rot.hz = 9
+som.q6.rst.ms = 7
+bat.s1.bal.mv = 5
+chg.in.lim.ma = 3
+mot.m1.foc.kp = 1
+enc.a.idx.ofs = 8
+brk.z.rel.ms = 6
+vlv.v3.pos.pct = 4
+pmp.p2.ramp.s = 2
+htr.h1.duty.max = 9
+dsp.eq.b1.q = 7
+fpga.io.b3.vref = 5
+jtag.tap.ir.len = 3
+tpm.pcr.b7.sel = 1
+nfc.rf.tx.pwr = 8
+ble.adv.ch.map = 6
+wifi.sta.rc.max = 4
+lte.b3.rx.lvl = 2
+can2.err.w.lim = 9
+lin.m.sch.tick = 7
+rs485.de.pre.us = 5
+
+# deep headers with a single leaf
+[site.north.flow.lpm1.k]
+k = -0.1
+[site.north."lux.2".lx]
+hi2 = true
+[site.north.ph.r3.v.n]
+n = [3]
+[site.north.pres.kpa.cal]
+avg = { v = 4 }
+[site.east.pres.kpa5.bias]
+bias = 5
+[site.east."ph.6".v]
+tau = -0.6
+[site.east.lux.r7.lx.rate]
+rate7 = true
+[site.east.flow.lpm.cal]
+ofs = [8]
+[site.pit.temp.c09.lo]
+lo = { v = 9 }
+[site.pit."lux.10".lx]
+k = 10
+[site.pit.flow.r11.lpm.hi]
+hi = -0.11
+[site.pit.ph.v.cal]
+n12 = true
+[site.roof.flow.lpm13.avg]
+avg = [13]
+[site.roof."ph.14".v]
+bias = { v = 14 }
+[site.roof.temp.r15.c0.tau]
+tau = 15
+[site.roof.pres.kpa.cal]
+rate = -0.16
+[site.annex.temp.c017.ofs]
+ofs17 = true
+[site.annex."lux.18".lx]
+lo = [18]
+[site.annex.ph.r19.v.k]
+k = { v = 19 }
+[site.annex.flow.lpm.cal]
+hi = 20
+[site.lobby.lux.lx21.n]
+n = -0.21
+[site.lobby."hum.22".rh]
+avg22 = true
+[site.lobby.flow.r23.lpm.bias]
+bias = [23]
+[site.lobby.pres.kpa.cal]
+tau = { v = 24 }
+[site.dock.temp.c025.rate]
+rate = 25
+[site.dock."flow.26".lpm]
+ofs = -0.26
+[site.dock.lux.r27.lx.lo]
+lo27 = true
+[site.dock.pres.kpa.cal]
+k = [28]
+[site.vault.temp.c029.hi]
+hi = { v = 29 }
+[site.vault."ph.30".v]
+n = 30
+[site.vault.pres.r31.kpa.avg]
+avg = -0.31
+[site.vault.lux.lx.cal]
+bias32 = true
+
+# numbers: correctly rounded floats, digit separators, prefixes
+[num.f64]
+a = 2.4703282292062327208e-324
+b = 2.2250738585072011e-308
+c = 8.98846567431157953864e307
+d = 9007199254740993.0000000000001
+e = 1.0000000000000001110223024625156540423631668090820312500001
+f = -4.9406564584124654418e-324
+g = 7.2057594037927933e16
+h = 1.7976931348623158079e308
+i = 6.8985310086479e-320
+j = -2.2250738585072013830e-308
+k = 0.500000000000000166533453693773481063544750213623046875
+l = 3.14159_26535_89793_23846e-310
+m = 1.1125369292536006915e-308
+n = 5e-324
+o = 3.2378592100206092e-319
+p = 9.8813129168249308835e-324
+[num.i64]
+a = +9_223_372_036_854_775_807
+b = -9_223_372_036_854_775_808
+c = 0x7fff_ffff_ffff_ffff
+d = 0xDEAD_BEEF
+e = 0b1101_0110_0011_1010_0101_1100_1111_0001
+f = 0o7_7_7
+g = 1_2_3_4_5
+h = -1_0
+i = +0
+j = 0b1
+
+# small nested arrays
+[geo]
+eye = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+kern = [[[1, -6], [-2, -6]], [[-9, -3], [4, -3]], [[8, -6], [7, -9]]]
+tree = [[[], [1]], [[2, [3, [4, [5, [6]]]]], []], [[[[[[7]]]]]]]
+ring = [[0, 0], [4, 0], [4, 3], [2, 5], [0, 3], [0, 0]]
+sparse = [[0, [1, 0.5]], [3, [2, -1.0]], [7, []], [9, [4, 1e-9]]]
+lut = [1, 1, 2, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233, 377, 610, 987]
+mix = [1, 2.5, true, "a", [], {}, [false], { k = 1 }, 'b', [[""]]]
+cell = [[0], [1, [2]], [[0], []], [[-8], [3]]]
+edge = [[[1, 2], 0.5], [[2, 3], 1], [[3, [4, 5]], 2]]
+face = [[], [[0, 1, 2], [0, 2, 3]], [[4, 5], [], [6]]]
+tags = [["a"], ["b", "c"], [], [["d"], [""]]]
+mask = [[true], [false, [true]], [[false, true]]]
+span = [[-1, +1], [0x0F, [0b11]], [[0o7], 1e-3]]
+knot = [{ u = [0, [1]] }, { u = [] }, [{ v = [[2]] }]]
+nest = [[[[]]], [[[[0]]]], [[], [[], [[]]]]]
+pads = [
+  { a = 0 }, { d = [1] }, { b.c = 2 }, -3, 4, [5], [6, []], [[7]], [8], [9, []],
+  [[10]], { a = 11 }, { d = [12] }, { b.c = 13 }, -14, 15, { b.c = 16 }, -17, 18, [19],
+  [20, []], [[21]], { a = 22 }, { d = [23] }, [[24]], { a = 25 }, { d = [26] }, { b.c = 27 }, -28, 29,
+  [30], [31, []], 32, [33], [34, []], [[35]], { a = 36 }, { d = [37] }, { b.c = 38 }, -39,
+  { d = [40] }, { b.c = 41 }, -42, 43, [44], [45, []], [[46]], { a = 47 }, [48, []], [[49]],
+  { a = 50 }, { d = [51] }, { b.c = 52 }, -53, 54, [55], -56, 57, [58], [59, []],
+]
+taps = [
+  1, # in
+  [2, 3], # tee
+  # spare
+  4,
+
+  [[5], 6], # out
+]
+
+# inline tables with one to four keys
+[wire]
+p0 = { x = 0 }
+p1 = { u = { a = { b = 1 } } }
+p2 = { at.z.mm = 2, d = 1 }
+p3 = { a = 3, b = 2, c = true, d = "z" }
+p4 = [{ z = 1 }, { z = 2 }, { z = 3 }]
+p5 = { io.pin = 5, io.bank = "v", net.vcc.mv = 3_300 }
+p6 = { v = 6 }
+p7 = { y = { a = { b = 7 } } }
+p8 = { at.x.mm = 8, d = 1 }
+p9 = { a = 9, b = 2, c = true, d = "x" }
+p10 = [{ x = 1 }, { x = 2 }, { x = 3 }]
+p11 = { io.pin = 11, io.bank = "u", net.vcc.mv = 3_300 }
+p12 = { x = 12 }
+p13 = { z = { a = { b = 13 } } }
+p14 = { at.x.mm = 14, d = 1 }
+p15 = { a = 15, b = 2, c = true, d = "u" }
+p16 = [{ w = 1 }, { w = 2 }, { w = 3 }]
+p17 = { io.pin = 17, io.bank = "x", net.vcc.mv = 3_300 }
+p18 = { u = 18 }
+p19 = { y = { a = { b = 19 } } }
+p20 = { at.y.mm = 20, d = 1 }
+p21 = { a = 21, b = 2, c = true, d = "v" }
+p22 = [{ u = 1 }, { u = 2 }, { u = 3 }]
+p23 = { io.pin = 23, io.bank = "x", net.vcc.mv = 3_300 }
+p24 = { z = 24 }
+p25 = { u = { a = { b = 25 } } }
+p26 = { at.u.mm = 26, d = 1 }
+p27 = { a = 27, b = 2, c = true, d = "w" }
+p28 = [{ v = 1 }, { v = 2 }, { v = 3 }]
+p29 = { io.pin = 29, io.bank = "y", net.vcc.mv = 3_300 }
+p30 = { u = 30 }
+p31 = { w = { a = { b = 31 } } }
+p32 = { at.u.mm = 32, d = 1 }
+p33 = { a = 1, b = 2, c = 3, d = 4, e = 5, f = 6, g = 7, h = 8 }
+p34 = { x.y.z = 1, q.r.s = 2 }
+p35 = [{ u = 1 }, { v = 2 }, { w = 3 }]
+p36 = { r = { s = { t = 4 } } }
+p37 = [[{ i = [5] }], { j.k = 6 }]
+
+# arrays of tables whose elements alternate in size and schema
+[[rack]]
+z = 1
+q = 2
+fw = 0.3
+lo = "l"
+hw = 5
+x = true
+id = 0.7
+r = "r"
+sn = 9
+mid = 1
+on = 0.11
+y = "y"
+t = 13
+rx = 5
+rz = 0.15
+ry = "r"
+hi = 17
+s = 9
+[[rack]]
+id = 1
+[[rack]]
+hi = 0.1
+q = "q"
+t = 17
+lo = 4
+id = 0.5
+z = "z"
+rz = 21
+ry = 8
+on = 0.9
+y = "y"
+hw = 25
+mid = 3
+r = 0.13
+sn = "s"
+x = 29
+s = 7
+fw = 0.17
+rx = "r"
+[[rack]]
+id = 3
+[[rack]]
+q = 29
+t = 2
+fw = 0.3
+x = "x"
+y = 33
+rx = true
+rz = 0.7
+hi = "h"
+hw = 37
+z = 1
+ry = 0.11
+sn = "s"
+on = 41
+r = 5
+lo = 0.15
+mid = "m"
+id = 45
+s = 9
+[[rack]]
+id = 5
+[[rack]]
+t = 0.1
+r = "r"
+fw = 45
+ry = 4
+hw = 0.5
+rz = "r"
+rx = 49
+y = 8
+lo = 0.9
+mid = "m"
+sn = 53
+s = 3
+z = 0.13
+x = "x"
+hi = 57
+id = 7
+q = 0.17
+on = "o"
+[[rack]]
+id = 7
+[[rack]]
+r = 57
+ry = 2
+t = 0.3
+on = "o"
+mid = 61
+z = true
+s = 0.7
+hi = "h"
+q = 65
+rx = 1
+x = 0.11
+hw = "h"
+fw = 69
+rz = 5
+y = 0.15
+sn = "s"
+id = 73
+lo = 9
+[[rack]]
+id = 9
+
+[[sensor]]
+id = 1
+[sensor.cal]
+gx = 1
+gy = 2
+gz = 3
+ox = 4
+oy = 5
+oz = 6
+t0 = 7
+t1 = 8
+sx = 9
+[[sensor]]
+id = 2
+[sensor.cal]
+z = 1
+[[sensor]]
+id = 3
+[sensor.cal]
+k1 = 1
+k2 = 2
+k3 = 3
+k4 = 4
+p1 = 5
+p2 = 6
+r0 = 7
+c0 = 8
+[[sensor]]
+id = 4
+[sensor.cal]
+bias = 1
+lin = 2
+[[sensor]]
+id = 5
+[sensor.cal]
+gx = 1
+gy = 2
+gz = 3
+ox = 4
+oy = 5
+oz = 6
+t0 = 7
+t1 = 8
+sx = 9
+[[sensor]]
+id = 6
+[sensor.cal]
+z = 1
+[[sensor]]
+id = 7
+[sensor.cal]
+k1 = 1
+k2 = 2
+k3 = 3
+k4 = 4
+p1 = 5
+p2 = 6
+r0 = 7
+c0 = 8
+[[sensor]]
+id = 8
+[sensor.cal]
+bias = 1
+lin = 2
+[[sensor]]
+id = 9
+[sensor.cal]
+gx = 1
+gy = 2
+gz = 3
+ox = 4
+oy = 5
+oz = 6
+t0 = 7
+t1 = 8
+sx = 9
+[[sensor]]
+id = 10
+[sensor.cal]
+z = 1
+
+[[rule]]
+when.src.port = 0
+when.src.vlan = 1
+then.mark.tos = 2
+then.q = 3
+[[rule]]
+when."src".port = 10
+then.drop = 11
+then.'mark'.lvl = 12
+[rule.stat.hit]
+n = 1
+[[rule]]
+if.any.of = 20
+else.go.to = 21
+else.ttl = 22
+[[rule]]
+when.src.port = 30
+when.src.vlan = 31
+then.mark.tos = 32
+then.q = 33
+[[rule.alt]]
+to.q = 3
+[[rule.alt]]
+to.drop = true
+[[rule]]
+when."src".port = 40
+then.drop = 41
+then.'mark'.lvl = 42
+[[rule]]
+if.any.of = 50
+else.go.to = 51
+else.ttl = 52
+[rule.stat.hit]
+n = 5
+[[rule]]
+when.src.port = 60
+when.src.vlan = 61
+then.mark.tos = 62
+then.q = 63
+[[rule]]
+when."src".port = 70
+then.drop = 71
+then.'mark'.lvl = 72
+[[rule.alt]]
+to.q = 7
+[[rule.alt]]
+to.drop = true
+[[rule]]
+if.any.of = 80
+else.go.to = 81
+else.ttl = 82
+[[rule]]
+when.src.port = 90
+when.src.vlan = 91
+then.mark.tos = 92
+then.q = 93
+[rule.stat.hit]
+n = 9
+[[rule]]
+when."src".port = 100
+then.drop = 101
+then.'mark'.lvl = 102
+[[rule]]
+if.any.of = 110
+else.go.to = 111
+else.ttl = 112
+[[rule.alt]]
+to.q = 11
+[[rule.alt]]
+to.drop = true
+[[rule]]
+when.src.port = 120
+when.src.vlan = 121
+then.mark.tos = 122
+then.q = 123
+[[rule]]
+when."src".port = 130
+then.drop = 131
+then.'mark'.lvl = 132
+[rule.stat.hit]
+n = 13
+
+# text: escapes, line continuations, short multi-line strings
+[text]
+esc = ["\t", "\n", "\r", "\\", "\"", "\b", "\f"]
+sep = ["\u002c", "\u003b", "\t|", "\"\"", "\\n"]
+tab = "\ta\tb"
+deg = "\u00b0C"
+path = "\\\\nas\\raw\\01"
+say = "\"ok\""
+uni = "\u6e29\u5ea6\u003a\u0020\U00002603"
+csv = "\"t\",\"v\"\r\n\"0\",\"1\"\r\n"
+mb = """a"""
+mq = """""q"" \u0041"""
+cont = """\
+  set \
+  hold \
+
+  go\
+  """
+tbl = """
+t\tv
+0\t1\\
+"""
+re = '\d+\s*(mV|µA)'
+lit = '''it's'''
+awk = '''
+{ if ($1 != "") n++ }
+END { print n }
+'''
+
+# short comments on tables and keys
+# ai
+[chan.ai0]
+# v
+v = 1
+# s
+s = 2
+# ao
+[chan.ao1]
+# i
+i = 2
+# di
+[chan.di2]
+# on
+on = 3
+# do
+[chan.do3]
+# st
+st = 4
+# s
+s = 2
+# pt
+[chan.pt4]
+# r
+r = 5
+# tc
+[chan.tc5]
+# k
+k = 6
+# hx
+[chan.hx6]
+# n
+n = 7
+# s
+s = 2
+# sg
+[chan.sg7]
+# g
+g = 8
+# lv
+[chan.lv8]
+# mm
+mm = 9
+# rp
+[chan.rp9]
+# x
+x = 10
+# s
+s = 2
+# n
+[note]
+# ab
+#
+ab = 1
+# cd
+cd = 2
+# ef
+ef = 3
+# gh
+gh = 4
+# ij
+ij = 5
+# kl
+#
+kl = 6
+# mn
+mn = 7
+# op
+op = 8
+# qr
+qr = 9
+# st
+st = 10
+# uv
+#
+uv = 11
+# wx
+wx = 12
+# yz
+yz = 13
+# ac
+ac = 14
+# bd
+bd = 15
+# ce
+#
+ce = 16
+# df
+df = 17
+# eg
+eg = 18
+# fh
+fh = 19
+# gi
+gi = 20
+# hj
+#
+hj = 21
+# ik
+ik = 22
+# jl
+jl = 23
+# km
+km = 24
+# log
+# 01 ok
+# 02 ok
+# 03 hi
+# 04 ok
+# 05 ok
+# 06 lo
+# 07 ok
+# 08 ok
+# 09 ok
+# 10 ok
+# 11 hi
+# 12 ok
+# 13 ok
+# 14 ok
+# 15 ok
+# 16 ok
+# 17 ok
+end = 1979-05-27T07:32:00.123456-07:00

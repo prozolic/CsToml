@@ -1,0 +1,744 @@
+﻿# Benchmark input: a typical TOML 1.0 document.
+# Original content modeled on the manifests and toolchain files of three Rust projects:
+# ripgrep (Cargo.toml, crates/ignore/Cargo.toml), tokio (Cargo.toml, tokio/Cargo.toml)
+# and deno (Cargo.toml, cli/Cargo.toml, rust-toolchain.toml, .rustfmt.toml).
+
+# Formatter (.rustfmt.toml)
+max_width = 80
+tab_spaces = 2
+edition = "2024"
+
+# Toolchain (rust-toolchain.toml)
+[toolchain]
+channel = "1.94.0"
+components = ["rustfmt", "clippy", "rust-src", "rust-analyzer"]
+targets = ["x86_64-unknown-linux-gnu", "aarch64-apple-darwin", "x86_64-pc-windows-msvc"]
+
+# ---------------------------------------------------------------------------
+# Workspace manifest (Cargo.toml)
+# ---------------------------------------------------------------------------
+
+[workspace]
+resolver = "2"
+members = [
+  "cli",
+  "cli/lib",
+  "cli/standalone",
+  "cli/snapshot",
+  "crates/lantern-ast",
+  "crates/lantern-cache",
+  "crates/lantern-config",
+  "crates/lantern-core",
+  "crates/lantern-diff",
+  "crates/lantern-fmt",
+  "crates/lantern-fs",
+  "crates/lantern-glob",
+  "crates/lantern-graph",
+  "crates/lantern-http",
+  "crates/lantern-ignore",
+  "crates/lantern-index",
+  "crates/lantern-io",
+  "crates/lantern-lint",
+  "crates/lantern-lockfile",
+  "crates/lantern-lsp",
+  "crates/lantern-matcher",
+  "crates/lantern-net",
+  "crates/lantern-npm",
+  "crates/lantern-ops",
+  "crates/lantern-path",
+  "crates/lantern-printer",
+  "crates/lantern-regex",
+  "crates/lantern-resolver",
+  "crates/lantern-searcher",
+  "crates/lantern-semver",
+  "crates/lantern-signals",
+  "crates/lantern-task",
+  "crates/lantern-telemetry",
+  "crates/lantern-terminal",
+  "crates/lantern-tls",
+  "crates/lantern-watch",
+  "runtime",
+  "runtime/features",
+  "runtime/permissions",
+
+  # Internal
+  "benches",
+  "examples",
+  "stress-test",
+  "tests/integration",
+  "tests/specs",
+  "tests/unit",
+  "tests/util/lib",
+  "tests/util/server",
+  "tests/util/test_macro",
+  "tools/release",
+  "xtask",
+]
+# The fuzz targets need a nightly toolchain and their own lockfile.
+exclude = ["fuzz", "tests/util/std/hash/_wasm"]
+default-members = ["cli"]
+
+[workspace.package]
+authors = ["the Lantern authors"]
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/lantern-dev/lantern"
+rust-version = "1.88"
+
+[workspace.dependencies]
+# Crates of this workspace
+lantern_ast = { version = "0.42.0", path = "./crates/lantern-ast" }
+lantern_cache = { version = "0.118.0", path = "./crates/lantern-cache" }
+lantern_config = { version = "0.97.0", features = ["workspace"], path = "./crates/lantern-config" }
+lantern_core = { version = "0.351.0", path = "./crates/lantern-core", default-features = false, features = ["reactor-tokio"] }
+lantern_diff = { version = "0.12.0", path = "./crates/lantern-diff" }
+lantern_fmt = { version = "0.64.0", path = "./crates/lantern-fmt" }
+lantern_fs = { version = "0.140.0", path = "./crates/lantern-fs" }
+lantern_glob = { version = "0.4.22", path = "./crates/lantern-glob" }
+lantern_graph = { version = "0.89.2", path = "./crates/lantern-graph", default-features = false }
+lantern_http = { version = "0.207.0", path = "./crates/lantern-http" }
+lantern_ignore = { version = "0.4.35", path = "./crates/lantern-ignore" }
+lantern_index = { version = "0.33.0", path = "./crates/lantern-index" }
+lantern_io = { version = "0.140.0", path = "./crates/lantern-io" }
+lantern_lint = { version = "0.71.0", path = "./crates/lantern-lint" }
+lantern_lockfile = { version = "0.58.0", path = "./crates/lantern-lockfile" }
+lantern_lsp = { version = "0.22.0", path = "./crates/lantern-lsp" }
+lantern_matcher = { version = "0.1.7", path = "./crates/lantern-matcher" }
+lantern_net = { version = "0.198.0", path = "./crates/lantern-net" }
+lantern_npm = { version = "0.61.0", path = "./crates/lantern-npm" }
+lantern_ops = { version = "0.227.0", path = "./crates/lantern-ops" }
+lantern_path = { version = "0.6.1", path = "./crates/lantern-path" }
+lantern_printer = { version = "0.2.2", path = "./crates/lantern-printer" }
+lantern_regex = { version = "0.1.13", path = "./crates/lantern-regex" }
+lantern_resolver = { version = "0.80.0", path = "./crates/lantern-resolver" }
+lantern_searcher = { version = "0.1.14", path = "./crates/lantern-searcher" }
+lantern_semver = { version = "0.9.0", path = "./crates/lantern-semver" }
+lantern_signals = { version = "0.40.0", path = "./crates/lantern-signals" }
+lantern_task = { version = "0.31.0", path = "./crates/lantern-task" }
+lantern_telemetry = { version = "0.71.0", path = "./crates/lantern-telemetry" }
+lantern_terminal = { version = "0.2.3", path = "./crates/lantern-terminal" }
+lantern_tls = { version = "0.193.0", path = "./crates/lantern-tls" }
+lantern_watch = { version = "0.18.0", path = "./crates/lantern-watch" }
+lantern_runtime = { version = "0.214.0", path = "./runtime" }
+lantern_features = { version = "0.46.0", path = "./runtime/features" }
+lantern_permissions = { version = "0.97.0", path = "./runtime/permissions" }
+lantern_lib = { version = "0.67.0", path = "./cli/lib" }
+lantern_snapshots = { version = "0.64.0", path = "./cli/snapshot" }
+test_macro = { path = "./tests/util/test_macro" }
+test_util = { path = "./tests/util/lib" }
+
+# Widely used libraries
+anyhow = "1.0.75"
+arc-swap = "1.7"
+async-stream = "0.3"
+async-trait = "0.1.73"
+base64 = "0.22.1"
+bincode = "1"
+bitflags = "2.6"
+bstr = { version = "1.7.0", default-features = false, features = ["std"] }
+bytes = "1.10.1"
+cfg-if = "1"
+# Do not enable the "clock" feature, it links CoreFoundation on macOS.
+chrono = { version = "0.4", default-features = false, features = ["std", "serde"] }
+crossbeam-channel = "0.5.15"
+crossbeam-deque = "0.8.3"
+dashmap = "5.5.3"
+data-encoding = "2.3.3"
+encoding_rs = "=0.8.35"
+fastrand = "2"
+filetime = "0.2.16"
+flate2 = { version = "1.0.30", default-features = false }
+futures = { version = "0.3.31", features = ["async-await"] }
+glob = "0.3.1"
+h2 = "0.4.6"
+http = "1.0"
+http-body = "1.0"
+http-body-util = "0.1.2"
+httparse = "1.8.0"
+hyper = { version = "1.6.0", features = ["full"] }
+hyper-rustls = { version = "0.27.2", default-features = false, features = ["http1", "http2", "tls12", "ring"] }
+hyper-util = { version = "0.1.10", features = ["tokio", "client", "client-legacy", "server", "server-auto"] }
+indexmap = { version = "2", features = ["serde"] }
+itertools = "0.14"
+lexopt = "0.3.0"
+libc = "0.2.168"
+log = { version = "0.4.20", features = ["kv"] }
+lsp-types = { package = "ls-types", version = "=0.0.3" }
+memchr = "2.7.4"
+mio = { version = "1.0.3", default-features = false }
+nix = { version = "=0.29.0", default-features = false, features = ["fs", "signal", "term"] }
+notify = "8.0.0"
+num-traits = "0.2.19"
+once_cell = "1.17.1"
+parking_lot = "0.12.0"
+percent-encoding = "2.3.0"
+phf = { version = "0.11", features = ["macros"] }
+pin-project = "1.0.11" # not pinned, old releases get yanked
+pin-project-lite = "0.2.11"
+rand = "=0.8.5"
+rayon = "1.10.0"
+regex = "^1.7.0"
+regex-automata = { version = "0.4.9", default-features = false }
+reqwest = { version = "=0.12.5", default-features = false, features = ["rustls-tls", "stream", "gzip", "brotli", "socks", "json", "http2"] } # pinned until the proxy regression is fixed
+ring = "^0.17.14"
+rustls = { version = "0.23.11", default-features = false, features = ["logging", "std", "tls12", "ring"] }
+rustls-pemfile = "2"
+same-file = "1.0.6"
+scopeguard = "1.2.0"
+semver = "=1.0.25"
+serde = { version = "1.0.149", features = ["derive"] }
+serde_json = { version = "1.0.85", features = ["raw_value"] }
+serde_repr = "=0.1.19"
+sha2 = { version = "0.10.8", features = ["oid"] }
+signal-hook-registry = "1.4.2"
+slab = "0.4"
+smallvec = "1.8"
+socket2 = { version = "0.5.8", features = ["all"] }
+strsim = "0.11.1"
+tar = "=0.4.40"
+tempfile = "3.4.0"
+termcolor = "1.4.0"
+textwrap = { version = "0.16.0", default-features = false }
+thiserror = "2.0.12"
+tokio = { version = "1.45.0", features = ["full"] }
+tokio-rustls = { version = "0.26.0", default-features = false, features = ["ring", "tls12"] }
+tokio-util = "0.7.4"
+tower = { version = "0.5.2", default-features = false, features = ["retry", "util"] }
+tower-lsp = { package = "lantern_tower_lsp", version = "=0.4.3", features = ["proposed"] }
+tracing = "0.1"
+tracing-subscriber = "0.3.19"
+twox-hash = { version = "2.1.0", features = ["std", "xxhash64"], default-features = false }
+unicode-width = "0.1.3"
+url = { version = "2.5", features = ["serde", "expose_internals"] }
+uuid = { version = "1.3.0", features = ["v4"] }
+walkdir = "=2.5.0"
+which = { version = "6", default-features = false }
+zip = { version = "2.1.6", default-features = false, features = ["deflate-flate2"] }
+zstd = "=0.13.2"
+
+# Formatters
+dprint-core = "=0.67.4"
+dprint-plugin-json = "=0.20.0"
+dprint-plugin-markdown = "=0.18.0"
+dprint-plugin-typescript = "=0.95.4"
+pretty_yaml = "=0.5.0"
+
+# Telemetry
+opentelemetry = "0.27.0"
+opentelemetry-http = "0.27.0"
+opentelemetry-otlp = { version = "0.27.0", default-features = false, features = ["logs", "metrics", "trace", "http-proto"] }
+opentelemetry-semantic-conventions = { version = "0.27.0", features = ["semconv_experimental"] }
+opentelemetry_sdk = { version = "0.27.0", features = ["rt-tokio"] }
+
+# Unix
+signal-hook = "0.3.17"
+
+# Windows
+winapi-util = "0.1.2"
+windows-sys = { version = "0.59.0", features = ["Win32_Foundation", "Win32_Media", "Win32_Storage_FileSystem", "Win32_System_IO", "Win32_System_WindowsProgramming", "Wdk", "Wdk_System", "Wdk_System_SystemInformation", "Win32_Security", "Win32_System_Pipes", "Wdk_Storage_FileSystem", "Win32_System_Registry", "Win32_System_Kernel", "Win32_System_Threading", "Win32_UI", "Win32_UI_Shell"] }
+winres = "=0.1.12"
+
+# Testing
+criterion = "0.5"
+pretty_assertions = "=1.4.0"
+proptest = "1"
+rstest = "0"
+
+[workspace.metadata.spellcheck]
+config = "spellcheck.toml"
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+unexpected_cfgs = { level = "warn", check-cfg = [
+  'cfg(fuzzing)',
+  'cfg(loom)',
+  'cfg(lantern_unstable)',
+  'cfg(lantern_no_tuning_tests)',
+  'cfg(lantern_internal_counters)',
+  'cfg(target_os, values("cygwin"))',
+] }
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+dbg_macro = "warn"
+print_stderr = "warn"
+print_stdout = "warn"
+todo = "warn"
+too_many_arguments = "allow"
+type_complexity = "allow"
+undocumented_unsafe_blocks = "warn"
+
+[patch.crates-io]
+lantern_core = { path = "./crates/lantern-core" }
+lantern_ops = { path = "./crates/lantern-ops" }
+lantern_tower_lsp = { git = "https://github.com/lantern-dev/tower-lsp", branch = "proposed-fix" }
+
+# ---------------------------------------------------------------------------
+# Main package (cli/Cargo.toml)
+# ---------------------------------------------------------------------------
+
+[package]
+name = "lantern"
+version = "2.4.1"  #:version
+authors.workspace = true
+description = """
+Lantern is a line-oriented search tool and task runner that recursively
+searches the current directory for a pattern while respecting ignore files.
+It has first class support on Windows, macOS and Linux.
+"""
+documentation = "https://docs.rs/lantern"
+homepage = "https://lantern.example.org"
+repository.workspace = true
+readme = "README.md"
+keywords = ["search", "grep", "regex", "task", "pattern"]
+categories = ["command-line-utilities", "text-processing", "development-tools"]
+license = "MIT OR Apache-2.0"
+exclude = [
+  "/.github/",
+  "/ci/",
+  "/benchsuite/",
+  "/scripts/",
+  "/pkg/brew",
+  "HomebrewFormula",
+]
+build = "build.rs"
+autotests = false
+default-run = "lantern"
+edition.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "lantern"
+path = "main.rs"
+bench = false
+doc = false
+
+[lib]
+path = "lib.rs"
+bench = false
+
+[[test]]
+name = "integration"
+path = "tests/integration_tests_runner.rs"
+harness = false
+
+[[test]]
+name = "specs"
+path = "tests/specs_runner.rs"
+harness = false
+
+[[bench]]
+name = "flags"
+harness = false
+
+[[bench]]
+name = "search"
+harness = false
+
+[features]
+# Include the self-updater by default
+default = ["upgrade", "__vendored_zlib_ng"]
+
+# Enable everything, except `jemalloc` and `pcre2`
+full = [
+  "fs",
+  "io-util",
+  "io-std",
+  "macros",
+  "net",
+  "process",
+  "rt",
+  "rt-multi-thread",
+  "signal",
+  "sync",
+  "time",
+  "watch",
+]
+
+fs = []
+io-util = ["bytes"]
+# stdin, stdout, stderr
+io-std = []
+macros = ["lantern_ops/macros"]
+net = [
+  "libc",
+  "mio/os-poll",
+  "mio/os-ext",
+  "mio/net",
+  "socket2",
+  "windows-sys/Win32_Foundation",
+  "windows-sys/Win32_Security",
+  "windows-sys/Win32_Storage_FileSystem",
+  "windows-sys/Win32_System_Pipes",
+]
+process = [
+  "bytes",
+  "libc",
+  "mio/os-poll",
+  "mio/os-ext",
+  "signal-hook-registry",
+  "windows-sys/Win32_Foundation",
+  "windows-sys/Win32_System_Threading",
+]
+# Basic task execution
+rt = []
+rt-multi-thread = ["rt"]
+signal = [
+  "libc",
+  "mio/os-poll",
+  "mio/net",
+  "signal-hook-registry",
+  "windows-sys/Win32_System_Console",
+]
+sync = []
+time = []
+watch = ["dep:notify", "fs"]
+test-util = ["rt", "sync", "time"]
+pcre2 = ["lantern_regex/pcre2"]
+jemalloc = ["dep:tikv-jemallocator"]
+# Heap profiling with dhat on Linux.
+# 1. Build with `cargo build --profile=release-with-debug --features=dhat-heap`
+# 2. Run the executable, it writes dhat-heap.json on exit.
+dhat-heap = ["dhat"]
+# The upgrade subcommand and the background check for new releases. Linux
+# distribution packages usually turn this off.
+upgrade = []
+# Unstable. Requires `--cfg lantern_unstable`.
+io-uring = ["dep:io-uring", "libc", "mio/os-poll", "dep:slab"]
+# Unstable. Requires `--cfg lantern_unstable`.
+taskdump = ["dep:backtrace"]
+# Vendor zlib as zlib-ng
+__vendored_zlib_ng = ["flate2/zlib-ng-compat", "libz-sys/zlib-ng"]
+lsp-tracing = ["dep:tracing", "dep:tracing-subscriber", "opentelemetry-otlp/grpc-tonic"]
+
+[build-dependencies]
+lantern_runtime = { workspace = true }
+lantern_core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+zstd.workspace = true
+flate2 = { workspace = true, features = ["default"] }
+sha2.workspace = true
+
+[target.'cfg(windows)'.build-dependencies]
+winres.workspace = true
+
+[dependencies]
+lantern_ast = { workspace = true, features = ["codegen", "sourcemap", "transforms", "visit"] }
+lantern_cache = { workspace = true, features = ["sync"] }
+lantern_config = { workspace = true, features = ["sync", "workspace"] }
+lantern_core.workspace = true
+lantern_diff.workspace = true
+lantern_fmt.workspace = true
+lantern_glob.workspace = true
+lantern_graph = { workspace = true, features = ["fast_check"] }
+lantern_ignore.workspace = true
+lantern_index.workspace = true
+lantern_lib.workspace = true
+lantern_lint.workspace = true
+lantern_lockfile.workspace = true
+lantern_lsp.workspace = true
+lantern_matcher.workspace = true
+lantern_npm.workspace = true
+lantern_path.workspace = true
+lantern_printer.workspace = true
+lantern_regex.workspace = true
+lantern_resolver = { workspace = true, features = ["graph", "sync"] }
+lantern_runtime.workspace = true
+lantern_searcher.workspace = true
+lantern_semver.workspace = true
+lantern_signals.workspace = true
+lantern_snapshots.workspace = true
+lantern_task.workspace = true
+lantern_telemetry.workspace = true
+lantern_terminal.workspace = true
+
+anyhow.workspace = true
+async-trait.workspace = true
+base64.workspace = true
+bincode.workspace = true
+bstr.workspace = true
+bytes = { workspace = true, optional = true }
+chrono = { workspace = true, features = ["now"] }
+crossbeam-channel.workspace = true
+dashmap.workspace = true
+dhat = { version = "0.3.3", optional = true }
+dprint-core.workspace = true
+dprint-plugin-json.workspace = true
+dprint-plugin-markdown.workspace = true
+dprint-plugin-typescript.workspace = true
+# Without the default __vendored_zlib_ng feature, you must be able to link against `-lz`.
+flate2.workspace = true
+glob.workspace = true
+http.workspace = true
+http-body-util.workspace = true
+hyper.workspace = true
+hyper-util.workspace = true
+indexmap.workspace = true
+lexopt.workspace = true
+libc = { workspace = true, optional = true }
+libz-sys = { version = "1.1.20", default-features = false }
+log = { workspace = true, features = ["serde"] }
+lsp-types.workspace = true
+memchr.workspace = true
+mio = { workspace = true, optional = true }
+notify = { workspace = true, optional = true }
+once_cell.workspace = true
+opentelemetry.workspace = true
+opentelemetry-otlp.workspace = true
+opentelemetry_sdk.workspace = true
+percent-encoding.workspace = true
+phf.workspace = true
+pin-project-lite.workspace = true
+pretty_yaml.workspace = true
+rand = { workspace = true, features = ["small_rng"] }
+regex.workspace = true
+rustls.workspace = true
+same-file.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+serde_repr.workspace = true
+sha2.workspace = true
+socket2 = { workspace = true, optional = true }
+strsim.workspace = true
+tar.workspace = true
+tempfile.workspace = true
+termcolor.workspace = true
+textwrap.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+tower-lsp.workspace = true
+tracing = { workspace = true, features = ["log"], optional = true }
+tracing-subscriber = { workspace = true, features = ["env-filter"], optional = true }
+twox-hash.workspace = true
+unicode-width.workspace = true
+uuid = { workspace = true, features = ["serde", "v5"] }
+walkdir.workspace = true
+which.workspace = true
+zip.workspace = true
+zstd.workspace = true
+
+[dependencies.regex-automata]
+workspace = true
+features = ["std", "perf", "syntax", "meta", "nfa", "hybrid", "dfa-onepass"]
+
+[target.'cfg(windows)'.dependencies]
+winapi-util.workspace = true
+
+[target.'cfg(windows)'.dependencies.windows-sys]
+workspace = true
+optional = true
+
+[target.'cfg(unix)'.dependencies]
+nix.workspace = true
+signal-hook-registry = { workspace = true, optional = true }
+
+[target.x86_64-unknown-linux-gnu.dependencies]
+io-uring = { version = "0.7.4", default-features = false, optional = true }
+slab = { workspace = true, optional = true }
+backtrace = { version = "0.3.58", optional = true }
+
+[target.x86_64-unknown-linux-musl.dependencies.tikv-jemallocator]
+version = "0.6.0"
+optional = true
+
+[dev-dependencies]
+# unsafe_use_unprotected_platform works around a crash when several tests
+# start the runtime on different threads.
+criterion.workspace = true
+lantern_core = { workspace = true, features = ["unsafe_use_unprotected_platform"] }
+pretty_assertions.workspace = true
+proptest.workspace = true
+serde = { workspace = true, features = ["derive"] }
+test_util.workspace = true
+futures = { workspace = true, features = ["async-await"] }
+async-stream.workspace = true
+
+[target.'cfg(unix)'.dev-dependencies]
+libc = { workspace = true }
+
+[target.'cfg(any(unix, windows))'.dev-dependencies]
+socket2 = "0.5.8"
+tempfile = "3.1.0"
+
+[target.'cfg(loom)'.dev-dependencies]
+loom = { version = "0.7", features = ["futures", "checkpoint"] }
+
+[lints]
+workspace = true
+
+# ---------------------------------------------------------------------------
+# Build profiles
+# ---------------------------------------------------------------------------
+
+[profile.release]
+codegen-units = 1
+incremental = true
+lto = true
+opt-level = 'z' # Optimize for size
+debug = 1
+
+# Build with full optimizations but with symbols, for profiling.
+[profile.release-with-debug]
+inherits = "release"
+debug = true
+
+[profile.release-lto]
+inherits = "release"
+opt-level = 3
+debug = "none"
+strip = "symbols"
+debug-assertions = false
+overflow-checks = false
+lto = "fat"
+panic = "abort"
+incremental = false
+codegen-units = 1
+
+[profile.deb]
+inherits = "release-lto"
+
+[profile.bench]
+codegen-units = 1
+incremental = true
+lto = true
+opt-level = 'z' # Optimize for size
+
+# Key generation is too slow on debug builds.
+[profile.dev.package.num-bigint-dig]
+opt-level = 3
+
+[profile.dev.package.regex-automata]
+opt-level = 3
+
+[profile.dev.package.sha2]
+opt-level = 3
+
+# Optimize the hot crates for speed, the rest of the release build for size.
+[profile.release.package.bytes]
+opt-level = 3
+[profile.release.package.flate2]
+opt-level = 3
+[profile.release.package.futures-util]
+opt-level = 3
+[profile.release.package.futures-io]
+opt-level = 3
+[profile.release.package.futures-channel]
+opt-level = 3
+[profile.release.package.futures-core]
+opt-level = 3
+[profile.release.package.http]
+opt-level = 3
+[profile.release.package.httparse]
+opt-level = 3
+[profile.release.package.hyper]
+opt-level = 3
+[profile.release.package.hyper-util]
+opt-level = 3
+[profile.release.package.lantern_core]
+opt-level = 3
+[profile.release.package.lantern_fs]
+opt-level = 3
+[profile.release.package.lantern_http]
+opt-level = 3
+[profile.release.package.lantern_ignore]
+opt-level = 3
+[profile.release.package.lantern_io]
+opt-level = 3
+[profile.release.package.lantern_net]
+opt-level = 3
+[profile.release.package.lantern_regex]
+opt-level = 3
+[profile.release.package.lantern_runtime]
+opt-level = 3
+[profile.release.package.lantern_searcher]
+opt-level = 3
+[profile.release.package.lantern_tls]
+opt-level = 3
+[profile.release.package.memchr]
+opt-level = 3
+[profile.release.package.mio]
+opt-level = 3
+[profile.release.package.rand]
+opt-level = 3
+[profile.release.package.regex]
+opt-level = 3
+[profile.release.package.regex-automata]
+opt-level = 3
+[profile.release.package.serde]
+opt-level = 3
+[profile.release.package.tokio]
+opt-level = 3
+[profile.release.package.twox-hash]
+opt-level = 3
+[profile.release.package.url]
+opt-level = 3
+[profile.release.package.zstd]
+opt-level = 3
+[profile.release.package.zstd-sys]
+opt-level = 3
+
+# ---------------------------------------------------------------------------
+# Package metadata
+# ---------------------------------------------------------------------------
+
+[package.metadata.deb]
+features = ["pcre2"]
+section = "utils"
+assets = [
+  ["target/release/lantern", "usr/bin/", "755"],
+  ["LICENSE-MIT", "usr/share/doc/lantern/", "644"],
+  ["LICENSE-APACHE", "usr/share/doc/lantern/", "644"],
+  ["CHANGELOG.md", "usr/share/doc/lantern/CHANGELOG", "644"],
+  ["README.md", "usr/share/doc/lantern/README", "644"],
+  ["FAQ.md", "usr/share/doc/lantern/FAQ", "644"],
+  # The build script generates the man page, so it is not committed. To build
+  # a package, copy the generated page to deployment/deb first, or run the
+  # 'ci/build-deb' script.
+  ["deployment/deb/lantern.1", "usr/share/man/man1/lantern.1", "644"],
+  # The same goes for the shell completions.
+  ["deployment/deb/lantern.bash", "usr/share/bash-completion/completions/lantern", "644"],
+  ["deployment/deb/lantern.fish", "usr/share/fish/vendor_completions.d/lantern.fish", "644"],
+  ["deployment/deb/_lantern", "usr/share/zsh/vendor-completions/", "644"],
+]
+extended-description = """\
+Lantern recursively searches the current directory for a pattern. By default
+it respects your .gitignore and skips hidden files, directories and binary
+files.
+"""
+
+[package.metadata.docs.rs]
+all-features = true
+# Document the unstable features as well
+rustdoc-args = ["--cfg", "docsrs", "--cfg", "lantern_unstable"]
+# rustc needs the flag too, or the optional dependencies are not enabled and
+# the documentation build fails.
+rustc-args = ["--cfg", "lantern_unstable"]
+
+[package.metadata.playground]
+features = ["full", "test-util"]
+
+[package.metadata.cargo_check_external_types]
+# Types from other crates that may appear in the public API. The standard
+# library is allowed by default.
+allowed_external_types = [
+  "bytes::buf::buf_impl::Buf",
+  "bytes::buf::buf_mut::BufMut",
+  "lantern_ops::*",
+  "libc::*::mode_t",
+]
+
+[package.metadata.cargo-semver-checks.lints]
+# Removing `jemalloc` from `full` is accepted, it only changes the allocator.
+feature_no_longer_enables_feature = "allow"
+
+[package.metadata.winres]
+# Shown in the PE header of lantern.exe.
+OriginalFilename = "lantern.exe"
+LegalCopyright = "© Lantern contributors. MIT licensed."
+ProductName = "Lantern"
+FileDescription = "Lantern: a fast search tool and task runner"
+
+[package.metadata.cargo-shear]
+ignored = ["libz-sys"]

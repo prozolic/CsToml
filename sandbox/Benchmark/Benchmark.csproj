@@ -18,6 +18,8 @@
   <ItemGroup>
     <None Remove="Toml\config.toml" />
     <None Remove="Toml\test.toml" />
+    <None Remove="Toml\typical.toml" />
+    <None Remove="Toml\worstcase.toml" />
   </ItemGroup>
 
   <ItemGroup>
@@ -25,6 +27,12 @@
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
     <Content Include="Toml\test.toml">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Toml\typical.toml">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Toml\worstcase.toml">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
   </ItemGroup>

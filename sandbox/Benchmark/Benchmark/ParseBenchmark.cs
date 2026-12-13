@@ -19,7 +19,7 @@ public class DefaultParseBenchmark
     private static byte[] tomlText;
 #pragma warning restore CS8618
 
-    [Params("config.toml", "test.toml")]
+    [Params("config.toml", "test.toml", "typical.toml", "worstcase.toml")]
     public string TomlFile { get; set; } = "test.toml";
 
     [GlobalSetup]
