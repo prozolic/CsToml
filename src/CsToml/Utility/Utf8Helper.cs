@@ -351,9 +351,42 @@ internal static class Utf8Helper
         }
 
         var maxBufferSize = utf8Bytes.Length;
-        if (maxBufferSize <= 1024)
+        if (maxBufferSize > 1024)
         {
-            Span<char> bufferBytesSpan = stackalloc char[maxBufferSize];
+            return ToUtf16Slow(utf8Bytes);
+        }
+
+        Span<char> bufferBytesSpan = stackalloc char[maxBufferSize];
+        var status = Utf8.ToUtf16(utf8Bytes, bufferBytesSpan, out var bytesRead, out var charsWritten, replaceInvalidSequences: false);
+        if (status != OperationStatus.Done)
+        {
+            if (status == OperationStatus.InvalidData)
+                ExceptionHelper.ThrowInvalidByteIncluded();
+            ExceptionHelper.ThrowBufferTooSmallFailed();
+        }
+
+        ref char bufferReference = ref MemoryMarshal.GetReference(bufferBytesSpan);
+        unsafe
+        {
+            fixed (char* ptr = &bufferReference)
+            {
+                var str = string.Create(charsWritten, ((IntPtr)ptr, charsWritten), static (destination, state) =>
+                {
+                    var source = MemoryMarshal.CreateSpan(ref Unsafe.AsRef<char>((char*)state.Item1), state.charsWritten);
+                    source.CopyTo(destination);
+                });
+                return str;
+            }
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static string ToUtf16Slow(ReadOnlySpan<byte> utf8Bytes)
+    {
+        var bufferWriter = RecycleArrayPoolBufferWriter<char>.Rent();
+        var bufferBytesSpan = bufferWriter.GetSpan(utf8Bytes.Length);
+        try
+        {
             var status = Utf8.ToUtf16(utf8Bytes, bufferBytesSpan, out var bytesRead, out var charsWritten, replaceInvalidSequences: false);
             if (status != OperationStatus.Done)
             {
@@ -362,6 +395,7 @@ internal static class Utf8Helper
                 ExceptionHelper.ThrowBufferTooSmallFailed();
             }
 
+            bufferWriter.Advance(charsWritten);
             ref char bufferReference = ref MemoryMarshal.GetReference(bufferBytesSpan);
             unsafe
             {
@@ -376,39 +410,9 @@ internal static class Utf8Helper
                 }
             }
         }
-        else
+        finally
         {
-            var bufferWriter = RecycleArrayPoolBufferWriter<char>.Rent();
-            var bufferBytesSpan = bufferWriter.GetSpan(maxBufferSize);
-            try
-            {
-                var status = Utf8.ToUtf16(utf8Bytes, bufferBytesSpan, out var bytesRead, out var charsWritten, replaceInvalidSequences: false);
-                if (status != OperationStatus.Done)
-                {
-                    if (status == OperationStatus.InvalidData)
-                        ExceptionHelper.ThrowInvalidByteIncluded();
-                    ExceptionHelper.ThrowBufferTooSmallFailed();
-                }
-
-                bufferWriter.Advance(charsWritten);
-                ref char bufferReference = ref MemoryMarshal.GetReference(bufferBytesSpan);
-                unsafe
-                {
-                    fixed (char* ptr = &bufferReference)
-                    {
-                        var str = string.Create(charsWritten, ((IntPtr)ptr, charsWritten), static (destination, state) =>
-                        {
-                            var source = MemoryMarshal.CreateSpan(ref Unsafe.AsRef<char>((char*)state.Item1), state.charsWritten);
-                            source.CopyTo(destination);
-                        });
-                        return str;
-                    }
-                }
-            }
-            finally
-            {
-                RecycleArrayPoolBufferWriter<char>.Return(bufferWriter);
-            }
+            RecycleArrayPoolBufferWriter<char>.Return(bufferWriter);
         }
     }
 }
