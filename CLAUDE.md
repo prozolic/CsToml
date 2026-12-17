@@ -82,7 +82,7 @@ Three things to know before editing the reader:
 
 ### Errors accumulate; they don't fail fast
 
-`TomlDocument.Parse` catches `CsTomlException` per logical line, records a `CsTomlParseException` (carrying the line number), calls `reader.SkipOneLine()`, and continues. At the end it throws a single `CsTomlSerializeException` whose `ParseExceptions` holds all of them. New throw sites go through `ExceptionHelper` (`[DoesNotReturn]` + `NoInlining`), never a bare `throw` in a hot method.
+`TomlDocument.Parse` catches `CsTomlException` per logical line, records a `CsTomlParseException` (carrying the line number), calls `reader.SkipOneLine()`, and continues. At the end it throws a single `CsTomlSerializeException` whose `ParseExceptions` holds all of them. New throw sites go through `ExceptionHelper`, never a bare `throw` in a hot method. Mark its methods `[DoesNotReturn]`, and add `NoInlining` only to those that branch: on a method that only throws, it keeps the JIT from seeing that the call never returns, which leaves bounds checks in the caller.
 
 ### Formatter resolution
 
