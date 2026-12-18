@@ -22,7 +22,7 @@ public class FloatLongLiteralTest
     [Test]
     public void BufferFullAtDot()
     {
-        Parse("1" + new string('0', 63) + ".5").ShouldBe(1e63);
+        Parse("-1" + new string('0', 62) + ".5").ShouldBe(-1e62);
     }
 
     [Test]
@@ -35,6 +35,14 @@ public class FloatLongLiteralTest
     public void BufferFullAtExponentSign()
     {
         Parse("0." + new string('7', 61) + "e-5").ShouldBe(7.777777777777777e-06);
+    }
+
+    [Test]
+    [Arguments(60)]
+    [Arguments(62)]
+    public void UnderscoreInLongLiteral(int fractionDigits)
+    {
+        Parse("1." + new string('3', fractionDigits) + "_3").ShouldBe(1.3333333333333333);
     }
 
     [Test]

@@ -49,7 +49,7 @@ internal sealed partial class TomlOffsetDateTime(DateTimeOffset value) : TomlVal
 
     public static TomlOffsetDateTime Parse(ReadOnlySpan<byte> bytes)
     {
-        if (bytes[bytes.Length - 1] == TomlCodes.Alphabet.Z || bytes[bytes.Length - 1] == TomlCodes.Alphabet.z)
+        if ((bytes[bytes.Length - 1] | 0x20) == TomlCodes.Alphabet.z)
         {
             return new TomlOffsetDateTime(ParseDateTimeOffset(bytes[..^1], bytes.Slice(bytes.Length - 1, 1)));
         }
@@ -59,7 +59,7 @@ internal sealed partial class TomlOffsetDateTime(DateTimeOffset value) : TomlVal
 
     public static TomlOffsetDateTime ParseToOmitSeconds(ReadOnlySpan<byte> bytes)
     {
-        if (bytes[bytes.Length - 1] == TomlCodes.Alphabet.Z || bytes[bytes.Length - 1] == TomlCodes.Alphabet.z)
+        if ((bytes[bytes.Length - 1] | 0x20) == TomlCodes.Alphabet.z)
         {
             return new TomlOffsetDateTime(ParseDateTimeOffset2(bytes[..^1], bytes.Slice(bytes.Length - 1, 1)));
         }
@@ -129,7 +129,7 @@ internal sealed partial class TomlOffsetDateTime(DateTimeOffset value) : TomlVal
             microsecond += TomlCodes.Number.ParseDecimal(bytes[25]);
         }
 
-        if (offsetBytes.Length == 1 && offsetBytes[0] == TomlCodes.Alphabet.Z || offsetBytes[0] == TomlCodes.Alphabet.z)
+        if (offsetBytes.Length == 1 && (offsetBytes[0] | 0x20) == TomlCodes.Alphabet.z)
         {
             try
             {
@@ -182,7 +182,7 @@ internal sealed partial class TomlOffsetDateTime(DateTimeOffset value) : TomlVal
         var hour = TomlCodes.Number.ParseDecimal(bytes[11]) * 10 + TomlCodes.Number.ParseDecimal(bytes[12]);
         var minute = TomlCodes.Number.ParseDecimal(bytes[14]) * 10 + TomlCodes.Number.ParseDecimal(bytes[15]);
 
-        if (offsetBytes.Length == 1 && offsetBytes[0] == TomlCodes.Alphabet.Z || offsetBytes[0] == TomlCodes.Alphabet.z)
+        if (offsetBytes.Length == 1 && (offsetBytes[0] | 0x20) == TomlCodes.Alphabet.z)
         {
             try
             {

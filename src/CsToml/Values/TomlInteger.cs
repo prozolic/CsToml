@@ -56,11 +56,17 @@ internal abstract partial class TomlInteger : TomlValue
     {
         if (Utf8Parser.TryParse(bytes, out long value, out int _))
         {
-            return new TomlDefaultInteger(value);
+            return Create(value);
         }
 
         ExceptionHelper.ThrowFailedToParseToNumeric();
         return default!;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static TomlInteger Create(long value)
+    {
+        return new TomlDefaultInteger(value);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

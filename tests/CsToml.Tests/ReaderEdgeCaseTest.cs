@@ -93,6 +93,52 @@ public class ReaderEdgeCaseTest
     }
 
     [Test]
+    [Arguments("x = 9223372036854775807\n")]
+    [Arguments("x = 9_223_372_036_854_775_807\n")]
+    public void Integer_MaxValue(string toml)
+    {
+        Parse(toml, document => ShouldBeInteger(document.RootNode["x"u8], long.MaxValue));
+    }
+
+    [Test]
+    [Arguments("x = 9223372036854775808\n")]
+    [Arguments("x = 9_223_372_036_854_775_808\n")]
+    [Arguments("x = 18446744073709551617\n")]
+    [Arguments("x = 1_8446744073709551617\n")]
+    public void Integer_Overflow_Throws(string toml)
+    {
+        ShouldFail(toml);
+    }
+
+    [Test]
+    public void NumbersAndDateTimes_SplitAtEveryPosition()
+    {
+        static void Verify(TomlDocument document)
+        {
+            var x = document.RootNode["x"u8];
+            ShouldBeInteger(x[0], 1234);
+            ShouldBeInteger(x[1], 1234);
+            x[2].GetDouble().ShouldBe(12.125);
+            x[3].GetDouble().ShouldBe(12.5e3);
+            x[4].GetDouble().ShouldBe(1234.5);
+            x[5].GetDateOnly().ShouldBe(new DateOnly(1979, 5, 27));
+            x[6].GetDateTime().ShouldBe(new DateTime(1979, 5, 27, 7, 32, 0));
+            x[7].GetDateTimeOffset().ShouldBe(new DateTimeOffset(1979, 5, 27, 7, 32, 0, 500, TimeSpan.FromHours(9)));
+            x[8].GetTimeOnly().ShouldBe(new TimeOnly(12, 30, 45, 500));
+            x[9].GetTimeOnly().ShouldBe(new TimeOnly(7, 32));
+            ShouldBeInteger(document.RootNode["y"u8], 1234);
+        }
+
+        var toml = "x = [1234, 1_234, 12.125, 12.5e3, 1_234.5, 1979-05-27, 1979-05-27 07:32:00, 1979-05-27T07:32:00.5+09:00, 12:30:45.5, 07:32]\ny = 1234"u8.ToArray();
+        Parse(toml, Verify);
+
+        for (var i = 1; i < toml.Length; i++)
+        {
+            Verify(CsTomlSerializer.Deserialize<TomlDocument>(CreateSequence(toml[..i], toml[i..])));
+        }
+    }
+
+    [Test]
     [Arguments("x = 0#comment\n")]
     [Arguments("x = 0#e\n")]
     [Arguments("x = +0#e\n")]
