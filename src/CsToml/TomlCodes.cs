@@ -153,6 +153,8 @@ internal static class TomlCodes
         internal const byte LocalTimeOptionFormatLength = 5; // HH:mm
         internal const byte LocalDateTimeOptionFormatLength = 16; // yyyy-MM-ddTHH:mm
         internal const byte OffsetDateTimeZOptionFormatLength = 17; // yyyy-MM-ddTHH:mmZ
+
+        internal const byte NumericOffsetFormatLength = 6; // +HH:mm
     }
 
     internal readonly struct Symbol
