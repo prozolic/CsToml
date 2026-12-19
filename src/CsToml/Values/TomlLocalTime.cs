@@ -70,7 +70,7 @@ internal sealed partial class TomlLocalTime(TimeOnly value) : TomlValue
         // https://learn.microsoft.com/en-us/dotnet/api/system.datetime.-ctor?view=net-8.0#system-datetime-ctor(system-int32-system-int32-system-int32-system-int32-system-int32-system-int32-system-int32-system-int32)
         var millisecond = 0;
         var microsecond = 0;
-        if (bytes.Length > 8 && TomlCodes.IsDot(bytes[8]))
+        if (bytes.Length > TomlCodes.DateTime.LocalTimeFormatLength && TomlCodes.IsDot(bytes[TomlCodes.DateTime.LocalTimeFormatLength]))
         {
             if (bytes.Length == 10)
             {

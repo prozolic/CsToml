@@ -49,22 +49,24 @@ internal sealed partial class TomlOffsetDateTime(DateTimeOffset value) : TomlVal
 
     public static TomlOffsetDateTime Parse(ReadOnlySpan<byte> bytes)
     {
-        if ((bytes[bytes.Length - 1] | 0x20) == TomlCodes.Alphabet.z)
+        if ((bytes[^1] | 0x20) == TomlCodes.Alphabet.z)
         {
-            return new TomlOffsetDateTime(ParseDateTimeOffset(bytes[..^1], bytes.Slice(bytes.Length - 1, 1)));
+            return new TomlOffsetDateTime(ParseDateTimeOffset(bytes[..^1], bytes[^1..]));
         }
 
-        return new TomlOffsetDateTime(ParseDateTimeOffset(bytes[..^6], bytes.Slice(bytes.Length - 6, 6)));
+        int offsetStart = bytes.Length - TomlCodes.DateTime.NumericOffsetFormatLength;
+        return new TomlOffsetDateTime(ParseDateTimeOffset(bytes.Slice(0, offsetStart), bytes.Slice(offsetStart)));
     }
 
     public static TomlOffsetDateTime ParseToOmitSeconds(ReadOnlySpan<byte> bytes)
     {
-        if ((bytes[bytes.Length - 1] | 0x20) == TomlCodes.Alphabet.z)
+        if ((bytes[^1] | 0x20) == TomlCodes.Alphabet.z)
         {
-            return new TomlOffsetDateTime(ParseDateTimeOffset2(bytes[..^1], bytes.Slice(bytes.Length - 1, 1)));
+            return new TomlOffsetDateTime(ParseDateTimeOffset2(bytes[..^1], bytes[^1..]));
         }
 
-        return new TomlOffsetDateTime(ParseDateTimeOffset2(bytes[..^6], bytes.Slice(bytes.Length - 6, 6)));
+        int offsetStart = bytes.Length - TomlCodes.DateTime.NumericOffsetFormatLength;
+        return new TomlOffsetDateTime(ParseDateTimeOffset2(bytes.Slice(0, offsetStart), bytes.Slice(offsetStart)));
     }
 
     private static DateTimeOffset ParseDateTimeOffset(ReadOnlySpan<byte> bytes, ReadOnlySpan<byte> offsetBytes)
@@ -142,7 +144,7 @@ internal sealed partial class TomlOffsetDateTime(DateTimeOffset value) : TomlVal
             }
         }
 
-        if (offsetBytes.Length == 6)
+        if (offsetBytes.Length == TomlCodes.DateTime.NumericOffsetFormatLength)
         {
             var offset = ParseOffset(offsetBytes);
             try
@@ -195,7 +197,7 @@ internal sealed partial class TomlOffsetDateTime(DateTimeOffset value) : TomlVal
             }
         }
 
-        if (offsetBytes.Length == 6)
+        if (offsetBytes.Length == TomlCodes.DateTime.NumericOffsetFormatLength)
         {
             var offset = ParseOffset(offsetBytes);
 

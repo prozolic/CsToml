@@ -49,15 +49,6 @@ internal sealed partial class TomlLocalDate(DateOnly value) : TomlValue
 
     public static TomlLocalDate Parse(ReadOnlySpan<byte> bytes)
     {
-        if (bytes.Length != TomlCodes.DateTime.LocalDateFormatLength)
-            ExceptionHelper.ThrowIncorrectTomlLocalDateFormat();
-
-        // local date
-        if (!(TomlCodes.IsHyphen(bytes[4]) && TomlCodes.IsHyphen(bytes[7])))
-        {
-            ExceptionHelper.ThrowIncorrectTomlLocalDateFormat();
-        }
-
         return new TomlLocalDate(ParseDateOnly(bytes));
     }
 

@@ -49,8 +49,8 @@ internal sealed partial class TomlLocalDateTime(DateTime value) : TomlValue
 
     public static TomlLocalDateTime Parse(ReadOnlySpan<byte> bytes)
     {
-        DateOnly localDate = TomlLocalDate.ParseDateOnly(bytes[..10]);
-        TimeOnly localTime = TomlLocalTime.ParseTimeOnly(bytes[11..]);
+        DateOnly localDate = TomlLocalDate.ParseDateOnly(bytes[..TomlCodes.DateTime.LocalDateFormatLength]);
+        TimeOnly localTime = TomlLocalTime.ParseTimeOnly(bytes[(TomlCodes.DateTime.LocalDateFormatLength + 1)..]);
         try
         {
             return new TomlLocalDateTime(new DateTime(localDate, localTime, DateTimeKind.Unspecified));
@@ -64,8 +64,8 @@ internal sealed partial class TomlLocalDateTime(DateTime value) : TomlValue
 
     public static TomlLocalDateTime ParseToOmitSeconds(ReadOnlySpan<byte> bytes)
     {
-        DateOnly localDate = TomlLocalDate.ParseDateOnly(bytes[..10]);
-        TimeOnly localTime = TomlLocalTime.ParseTimeOnlyToOmitSeconds(bytes[11..]);
+        DateOnly localDate = TomlLocalDate.ParseDateOnly(bytes[..TomlCodes.DateTime.LocalDateFormatLength]);
+        TimeOnly localTime = TomlLocalTime.ParseTimeOnlyToOmitSeconds(bytes[(TomlCodes.DateTime.LocalDateFormatLength + 1)..]);
         try
         {
             return new TomlLocalDateTime(new DateTime(localDate, localTime, DateTimeKind.Unspecified));
