@@ -3,6 +3,7 @@ using CsToml.Error;
 using CsToml.Utility;
 using CsToml.Values;
 using Shouldly;
+using System.Buffers;
 using System.Collections.Immutable;
 using System.Text;
 using Utf8StringInterpolation;
@@ -1714,6 +1715,41 @@ public class DeserializeValueTypeTest
     {
         var tomlTupleValue = CsTomlSerializer.DeserializeValueType<Tuple<string, string, string>>("[ \"red\", \"yellow\", \"green\" ]"u8);
         tomlTupleValue.ShouldBe(new Tuple<string, string, string>("red", "yellow", "green"));
+    }
+
+    [Test]
+    public void TrailingWhitespaceNewLineAndComment()
+    {
+        CsTomlSerializer.DeserializeValueType<long>("1234 \t# comment\r\n\n"u8).ShouldBe(1234);
+    }
+
+    [Test]
+    [Arguments("1234 x")]
+    [Arguments("1234\r")]
+    [Arguments("\"abc\"x")]
+    public void TrailingContent_Throws(string toml)
+    {
+        var bytes = Encoding.UTF8.GetBytes(toml);
+
+        Assert.ThrowsExactly<CsTomlException>(() => CsTomlSerializer.DeserializeValueType<object>(bytes)).Message.ShouldContain("after the value");
+    }
+
+    [Test]
+    public void TrailingContent_MultiSegment()
+    {
+        static ReadOnlySequence<byte> CreateSequence(params byte[][] chunks)
+        {
+            var first = new ByteSequenceSegment(chunks[0]);
+            var last = first;
+            for (var i = 1; i < chunks.Length; i++)
+            {
+                last = last.AddNext(chunks[i]);
+            }
+            return new ReadOnlySequence<byte>(first, 0, last, last.Length);
+        }
+
+        CsTomlSerializer.DeserializeValueType<long>(CreateSequence("1234"u8.ToArray(), " # com"u8.ToArray(), "ment\r"u8.ToArray(), "\n"u8.ToArray())).ShouldBe(1234);
+        Assert.ThrowsExactly<CsTomlException>(() => CsTomlSerializer.DeserializeValueType<long>(CreateSequence("1234"u8.ToArray(), " "u8.ToArray(), "x"u8.ToArray()))).Message.ShouldContain("after the value");
     }
 }
 

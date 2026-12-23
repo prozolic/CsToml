@@ -144,6 +144,12 @@ internal static class ExceptionHelper
     }
 
     [DoesNotReturn]
+    internal static void ThrowUnexpectedContentAfterValue()
+    {
+        ThrowException($@"Only whitespace, newlines and comments are allowed after the value.");
+    }
+
+    [DoesNotReturn]
     internal static void ThrowIncorrectTomlFormat()
     {
         ThrowException($@"Failed due to incorrect formatting.");

@@ -1,5 +1,5 @@
 ﻿using CsToml.Error;
-using System.Buffers.Text;
+using CsToml.Utility;
 using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.CompilerServices;
@@ -54,9 +54,15 @@ internal abstract partial class TomlInteger : TomlValue
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static TomlInteger Parse(ReadOnlySpan<byte> bytes)
     {
-        if (Utf8Parser.TryParse(bytes, out long value, out int _))
+        var result = Utf8TomlIntegerParser.TryParsePartialWithSign(bytes, out var value, out _);
+        if (result == NumericParseResult.Done)
         {
             return Create(value);
+        }
+
+        if (result == NumericParseResult.Overflow)
+        {
+            ExceptionHelper.ThrowOverflowDuringParsingOfNumericTypes();
         }
 
         ExceptionHelper.ThrowFailedToParseToNumeric();
