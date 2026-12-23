@@ -94,6 +94,7 @@ public class ReaderEdgeCaseTest
 
     [Test]
     [Arguments("x = 9223372036854775807\n")]
+    [Arguments("x = 9223372036854775807")]
     [Arguments("x = 9_223_372_036_854_775_807\n")]
     public void Integer_MaxValue(string toml)
     {
@@ -101,9 +102,11 @@ public class ReaderEdgeCaseTest
     }
 
     [Test]
-    [Arguments("x = 9223372036854775808\n")]
-    [Arguments("x = 9_223_372_036_854_775_808\n")]
+    [Arguments("x = 9223372036854775808")]
     [Arguments("x = 18446744073709551617\n")]
+    [Arguments("x = 18446744073709551616")]
+    [Arguments("x = +9223372036854775808")]
+    [Arguments("x = -18446744073709551616")]
     [Arguments("x = 1_8446744073709551617\n")]
     public void Integer_Overflow_Throws(string toml)
     {
@@ -550,6 +553,74 @@ public class ReaderEdgeCaseTest
     public void PrefixedInteger_LeadingZeros_Overflow_Throws(string toml)
     {
         ShouldFail(toml);
+    }
+
+    [Test]
+    [Arguments("x = -1234", -1234L)]
+    [Arguments("x = -9223372036854775808", long.MinValue)]
+    [Arguments("x = -9_223_372_036_854_775_808", long.MinValue)]
+    public void SignedInteger_AtEndOfInput(string toml, long expected)
+    {
+        Parse(toml, document => ShouldBeInteger(document.RootNode["x"u8], expected));
+    }
+
+    [Test]
+    public void Numbers_FollowedByCrLf()
+    {
+        static void Verify(TomlDocument document)
+        {
+            var root = document.RootNode;
+            ShouldBeInteger(root["a"u8], 123);
+            ShouldBeInteger(root["b"u8], 12);
+            root["c"u8].GetDouble().ShouldBe(1.25);
+            root["d"u8].Value.ShouldBeAssignableTo<TomlFloat>();
+            root["d"u8].GetDouble().ShouldBe(0d);
+            double.IsNegative(root["d"u8].GetDouble()).ShouldBeTrue();
+            ShouldBeInteger(root["e"u8], 255);
+            root["f"u8].GetDateOnly().ShouldBe(new DateOnly(1979, 5, 27));
+        }
+
+        Parse("a = 123\r\nb = 1_2\r\nc = 1.25\r\nd = -0E2\r\ne = 0xF_F\r\nf = 1979-05-27\r\n", Verify);
+    }
+
+    [Test]
+    [Arguments("x = -0\rA\n", "An invalid escape characters 65 were included.")]
+    [Arguments("x = +0x1\n", "An invalid escape characters 120 were included.")]
+    [Arguments("x = 01\n", "Failed due to incorrect formatting.")]
+    [Arguments("x = +01\n", "Failed due to incorrect Integer formatting.")]
+    [Arguments("x = +01.0\n", "Failed due to incorrect Float formatting.")]
+    [Arguments("x = +_1.0\n", "Underscores are used first.")]
+    [Arguments("x = 0x\n", "Failed due to incorrect formatting of hexadecimal integers.")]
+    [Arguments("x = 0o8\n", "Failed due to incorrect formatting of octal integers.")]
+    [Arguments("x = 0b2\n", "Failed due to incorrect formatting of binary integers.")]
+    [Arguments("x = 0o_7\n", "Underscores are used consecutively.")]
+    [Arguments("x = 0x1__2\n", "Underscores are used consecutively.")]
+    [Arguments("x = 0x1_#c\n", "Underscores are used at the end.")]
+    [Arguments("x = 0b12\n", "Escape characters 50 were included.")]
+    [Arguments("x = 9223372036854775808\n", "The value set is too large or too small.")]
+    [Arguments("x = -9223372036854775809\n", "The value set is too large or too small.")]
+    [Arguments("x = 9_223_372_036_854_775_808\n", "The value set is too large or too small.")]
+    [Arguments("x = +\n", "Failed to parse to numeric type because it is not syntactically valid.")]
+    [Arguments("x = 12:3\r", "Escape characters 13 were included.")]
+    [Arguments("x = 12:34:56.7 99\n", "There is a non-newline (or EOF) character after KeyValue.")]
+    [Arguments("x = 13e\r-5\n", "Escape characters 13 were included.")]
+    [Arguments("x = 1\r:abcdef\nx = 1\n", "Escape characters 13 were included.")]
+    public void Number_Invalid_ThrowsWithMessage_SplitAtEveryPosition(string toml, string message)
+    {
+        static void Verify(Action action, string message)
+        {
+            var exception = Should.Throw<CsTomlSerializeException>(action);
+            exception.ParseExceptions!.ShouldHaveSingleItem().InnerException!.Message.ShouldBe(message);
+        }
+
+        var bytes = Encoding.UTF8.GetBytes(toml);
+        Verify(() => CsTomlSerializer.Deserialize<TomlDocument>(bytes.AsSpan()), message);
+
+        for (var i = 1; i < bytes.Length; i++)
+        {
+            var sequence = CreateSequence(bytes[..i], bytes[i..]);
+            Verify(() => CsTomlSerializer.Deserialize<TomlDocument>(sequence), message);
+        }
     }
 
     private static string Escape32(string digits) => "\\" + "U" + digits;

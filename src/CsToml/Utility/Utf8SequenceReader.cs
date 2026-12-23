@@ -101,8 +101,7 @@ internal ref struct Utf8SequenceReader
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Advance(long count)
     {
-        const long TooBigOrNegative = unchecked((long)0xFFFFFFFF80000000);
-        if ((count & TooBigOrNegative) == 0 && CurrentSpan.Length - CurrentSpanIndex > (int)count)
+        if ((ulong)count < (uint)(CurrentSpan.Length - CurrentSpanIndex))
         {
             CurrentSpanIndex += (int)count;
             Consumed += count;

@@ -114,6 +114,7 @@ public static class CsTomlSerializer
         var utf8SequenceReader = new Utf8SequenceReader(tomlText, true);
         var reader = new CsTomlReader(ref utf8SequenceReader, options);
         TomlValue tomlValue = reader.ReadValue(depth: 0);
+        reader.EnsureEndOfInput();
 
         var tomlDocumentNode = new TomlDocumentNode(tomlValue);
         return options.Resolver.GetFormatter<T>()!.Deserialize(ref tomlDocumentNode, options);
@@ -125,6 +126,7 @@ public static class CsTomlSerializer
         var utf8SequenceReader = new Utf8SequenceReader(tomlSequence, true);
         var reader = new CsTomlReader(ref utf8SequenceReader, options);
         TomlValue tomlValue = reader.ReadValue(depth: 0);
+        reader.EnsureEndOfInput();
 
         var tomlDocumentNode = new TomlDocumentNode(tomlValue);
         return options.Resolver.GetFormatter<T>()!.Deserialize(ref tomlDocumentNode, options);

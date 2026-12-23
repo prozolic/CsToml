@@ -290,6 +290,10 @@ internal static class TomlCodes
         return SearchValues.Create(chars);
     }
 
+    private const ulong NumericValueEndBitMask0 = (1UL << Symbol.TAB) | (1UL << Symbol.LINEFEED) | (1UL << Symbol.SPACE) | (1UL << Symbol.NUMBERSIGN) | (1UL << Symbol.COMMA);
+
+    private const ulong NumericValueEndBitMask1 = (1UL << (Symbol.RIGHTSQUAREBRACKET - 64)) | (1UL << (Symbol.RIGHTBRACES - 64));
+
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static bool IsBareKey(byte rawByte)
     {
@@ -559,6 +563,39 @@ internal static class TomlCodes
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static bool IsComma(byte rawByte)
         => rawByte == Symbol.COMMA;
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static bool IsDotOrExponent(byte rawByte)
+        => rawByte == Symbol.DOT || (rawByte | 0x20) == Alphabet.e;
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static bool IsNumericValueEnd(byte rawByte)
+    {
+        ReadOnlySpan<bool> table =
+        [
+            false, false, false, false, false, false, false, false, false, true, true, false, false, false, false, false,
+            false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false,
+            true, false, false, true, false, false, false, false, false, false, false, false, true, false, false, false,
+            false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false,
+            false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false,
+            false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false,
+            false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false,
+            false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, false,
+            false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false,
+            false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false,
+            false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false,
+            false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false,
+            false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false,
+            false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false,
+            false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false,
+            false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false,
+        ];
+        return table[rawByte];
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static bool IsNumericValueEndOrCr(byte rawByte)
+        => rawByte < 128 && (((rawByte < 64 ? (NumericValueEndBitMask0 | (1UL << Symbol.CARRIAGE)) : NumericValueEndBitMask1) >> rawByte) & 1) != 0;
 
     internal static EscapeSequenceResult TryParseEscapeSequence(ref Utf8SequenceReader sequenceReader, ArrayPoolBufferWriter<byte> bufferWriter, bool multiLine, bool supportsEscapeSequenceE, bool supportsEscapeSequenceX, bool throwError)
     {
