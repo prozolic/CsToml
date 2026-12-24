@@ -1304,14 +1304,14 @@ internal ref struct CsTomlReader
             {
                 if (TryPeek(1, out var linebreakCh) && TomlCodes.IsLf(linebreakCh))
                 {
-                    IncreaseLineNumber();
                     Advance(2);
+                    IncreaseLineNumber();
                 }
             }
             else if (TomlCodes.IsLf(newlineCh))
             {
-                IncreaseLineNumber();
                 Advance(1);
+                IncreaseLineNumber();
             }
         }
 
@@ -1333,7 +1333,7 @@ internal ref struct CsTomlReader
                         case TomlCodes.Symbol.LINEFEED:
                             singleQuotedContinuousCount = 0;
                             totalLength++;
-                            IncreaseLineNumber();
+                            if (sequenceReader.Remaining > index + 1) LineNumber++;
                             continue;
                         case TomlCodes.Symbol.CARRIAGE:
                             if (TryPeek(index + 1, out var lf) && TomlCodes.IsLf(lf))
@@ -1344,9 +1344,10 @@ internal ref struct CsTomlReader
                                 {
                                     continue;
                                 }
-                                IncreaseLineNumber();
+                                if (sequenceReader.Remaining > index + 1) LineNumber++;
                                 continue;
                             }
+                            Advance(index);
                             ExceptionHelper.ThrowEscapeCharactersIncluded(ch);
                             return default;
                         case TomlCodes.Symbol.TAB:
@@ -1354,6 +1355,7 @@ internal ref struct CsTomlReader
                             totalLength++;
                             continue;
                         default:
+                            Advance(index);
                             ExceptionHelper.ThrowEscapeCharactersIncluded(ch);
                             return default;
                     }
@@ -1563,6 +1565,9 @@ internal ref struct CsTomlReader
                             Advance(index);
                             goto BREAK;
                         }
+                        ExceptionHelper.ThrowBareKeyContainsInvalid(ch);
+                        break;
+                    case TomlCodes.Symbol.LINEFEED:
                         ExceptionHelper.ThrowBareKeyContainsInvalid(ch);
                         break;
                 }

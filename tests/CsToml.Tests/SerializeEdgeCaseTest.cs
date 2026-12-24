@@ -1,5 +1,6 @@
 ﻿using CsToml.Error;
 using System.Collections;
+using System.Text;
 using Utf8StringInterpolation;
 
 namespace CsToml.Tests;
@@ -196,5 +197,16 @@ public class SerializeEdgeCaseTest
         writer.Flush();
 
         serialized.ByteSpan.ToArray().ShouldBe(buffer.ToArray());
+    }
+
+    [Test]
+    [Arguments("\nx")]
+    [Arguments("\r\nx")]
+    public void MultiLineLiteralString_StartingWithNewline(string value)
+    {
+        var document = CsTomlSerializer.Deserialize<TomlDocument>(Encoding.UTF8.GetBytes($"a = '''\n{value}'''\n"));
+        using var serialized = CsTomlSerializer.Serialize(document);
+
+        CsTomlSerializer.Deserialize<TomlDocument>(serialized.ByteSpan).RootNode["a"u8].GetString().ShouldBe(value);
     }
 }

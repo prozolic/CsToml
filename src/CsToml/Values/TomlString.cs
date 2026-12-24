@@ -462,10 +462,15 @@ internal sealed class TomlMultiLineLiteralString(string value) : TomlString(valu
 
     internal static void ToTomlMultiLineLiteralString(ref Utf8TomlDocumentWriter writer, ReadOnlySpan<byte> byteSpan)
     {
-        var destination = writer.GetWrittenSpan(byteSpan.Length + 6);
-        "'''"u8.CopyTo(destination);
-        byteSpan.CopyTo(destination.Slice(3));
-        "'''"u8.CopyTo(destination.Slice(byteSpan.Length + 3));
+        writer.WriteBytes("'''"u8);
+        if (byteSpan is [TomlCodes.Symbol.LINEFEED or TomlCodes.Symbol.CARRIAGE, ..])
+        {
+            writer.WriteNewLine();
+        }
+
+        var destination = writer.GetWrittenSpan(byteSpan.Length + 3);
+        byteSpan.CopyTo(destination);
+        "'''"u8.CopyTo(destination.Slice(byteSpan.Length));
     }
 }
 

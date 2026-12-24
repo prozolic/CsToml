@@ -162,4 +162,29 @@ public class SegmentationInvarianceTest
             AllVersions,
             "1979-05-2", "1979-05-270", "1979-13-27", "1979-05-27 07:32:00x", "07:3", "07:32:0", "12:3", "1.:34", "-1:23", "1979-05-27 99", "07:32:00.5 99", "1979-05-27 \r");
     }
+
+    [Test]
+    [Arguments("x = '''\n", 1L)]
+    [Arguments("x = '''\r\n", 1L)]
+    [Arguments("x = '''a\n", 1L)]
+    [Arguments("x = '''a\r\n", 1L)]
+    [Arguments("x = '''\na\nb\r\nc\u0001'''\ny = 1\n", 4L)]
+    [Arguments("x = '''\r\na\nb\rc'''\ny = 1\n", 3L)]
+    public void InvalidMultiLineLiteralStrings(string toml, long line)
+    {
+        ShouldNotDependOnSegmentation(Version110, toml, ReadDocument);
+
+        Should.Throw<CsTomlSerializeException>(() => CsTomlSerializer.Deserialize<TomlDocument>(Encoding.UTF8.GetBytes(toml)))
+            .ParseExceptions!.Select(x => x.LineNumber).ShouldBe([line]);
+    }
+
+    [Test]
+    public void UnicodeBareKeys_WithoutEqual()
+    {
+        const string Toml = "f\nb]\n[a\nb = 1\n=\n";
+        ShouldNotDependOnSegmentation([Options.AllowUnicodeInBareKeys], Toml, ReadDocument);
+
+        Should.Throw<CsTomlSerializeException>(() => CsTomlSerializer.Deserialize<TomlDocument>(Encoding.UTF8.GetBytes(Toml), Options.AllowUnicodeInBareKeys))
+            .ParseExceptions!.Select(x => x.LineNumber).ShouldBe([1L, 2L, 3L, 5L]);
+    }
 }
