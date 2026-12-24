@@ -15,13 +15,16 @@ public sealed class CsTomlParseException : CsTomlException
 {
     public long LineNumber { get; } = 0;
 
+    public override string Message
+        => InnerException is CsTomlException exception ? CreateCsTomlExceptionMessage(exception, LineNumber) : base.Message;
+
     internal CsTomlParseException(string? message, long lineNumber) : base(message)
     {
         LineNumber = lineNumber;
     }
 
     internal CsTomlParseException(CsTomlException exception, long lineNumber)
-        : base(CreateCsTomlExceptionMessage(exception, lineNumber), exception)
+        : base(null, exception)
     {
         LineNumber = lineNumber;
     }

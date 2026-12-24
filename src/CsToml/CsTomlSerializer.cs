@@ -70,8 +70,9 @@ public static class CsTomlSerializer
     {
         if (stream is MemoryStream memoryStream && memoryStream.TryGetBuffer(out var arraySegment))
         {
-            memoryStream.Seek(arraySegment.Count, SeekOrigin.Current);
-            return CsTomlSerializer.Deserialize<T>(arraySegment.Array, options);
+            var position = (int)Math.Min(memoryStream.Position, arraySegment.Count);
+            memoryStream.Seek(arraySegment.Count - position, SeekOrigin.Current);
+            return CsTomlSerializer.Deserialize<T>(arraySegment.AsSpan(position), options);
         }
 
         using ByteBufferSegmentWriter bufferWriter = new ByteBufferSegmentWriter();
@@ -91,8 +92,9 @@ public static class CsTomlSerializer
     {
         if (stream is MemoryStream memoryStream && memoryStream.TryGetBuffer(out var arraySegment))
         {
-            memoryStream.Seek(arraySegment.Count, SeekOrigin.Current);
-            return CsTomlSerializer.Deserialize<T>(arraySegment.Array, options);
+            var position = (int)Math.Min(memoryStream.Position, arraySegment.Count);
+            memoryStream.Seek(arraySegment.Count - position, SeekOrigin.Current);
+            return CsTomlSerializer.Deserialize<T>(arraySegment.AsSpan(position), options);
         }
 
         using ByteBufferSegmentWriter bufferWriter = new ByteBufferSegmentWriter();

@@ -168,6 +168,33 @@ number2 = 123456
         document!.RootNode["failed"u8].HasValue.ShouldBeFalse();
     }
 
+    private static MemoryStream CreatePubliclyVisibleMemoryStream(long position)
+        => new("==x\na = 1\n=="u8.ToArray(), 2, 8, writable: false, publiclyVisible: true) { Position = position };
+
+    [Test]
+    [Arguments(2L, true, 8L)]
+    [Arguments(10L, false, 10L)]
+    public void DeserializePubliclyVisibleMemoryStreamTest(long position, bool hasValue, long expectedPosition)
+    {
+        var ms = CreatePubliclyVisibleMemoryStream(position);
+        var document = CsTomlSerializer.Deserialize<TomlDocument>(ms);
+
+        document.RootNode["a"u8].HasValue.ShouldBe(hasValue);
+        ms.Position.ShouldBe(expectedPosition);
+    }
+
+    [Test]
+    [Arguments(2L, true, 8L)]
+    [Arguments(10L, false, 10L)]
+    public async Task DeserializeAsyncPubliclyVisibleMemoryStreamTest(long position, bool hasValue, long expectedPosition, CancellationToken cancellationToken)
+    {
+        var ms = CreatePubliclyVisibleMemoryStream(position);
+        var document = await CsTomlSerializer.DeserializeAsync<TomlDocument>(ms, cancellationToken: cancellationToken);
+
+        document.RootNode["a"u8].HasValue.ShouldBe(hasValue);
+        ms.Position.ShouldBe(expectedPosition);
+    }
+
     private sealed class ChunkedReadStream(byte[] data, int chunkSize) : Stream
     {
         private int position;
