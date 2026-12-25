@@ -10,4 +10,5 @@ internal enum TomlTableState : byte
     ViaArrayOfTables = 1 << 2,
     HeaderComments = 1 << 3,
     KeyValueComments = 1 << 4,
+    DottedKey = 1 << 5,
 }

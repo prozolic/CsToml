@@ -114,6 +114,14 @@ public class ReaderEdgeCaseTest
     }
 
     [Test]
+    [Arguments("x = 1e2323\n")]
+    [Arguments("x = -1.7976931348623159e+308\n")]
+    public void Float_Overflow_Throws(string toml)
+    {
+        ShouldFail(toml);
+    }
+
+    [Test]
     public void NumbersAndDateTimes_SplitAtEveryPosition()
     {
         static void Verify(TomlDocument document)
@@ -800,6 +808,24 @@ public class ReaderEdgeCaseTest
     public void DuplicateKey_Throws(string toml)
     {
         ShouldFail(toml);
+    }
+
+    [Test]
+    public void TableHeader_AfterDottedKeyIntoImplicitTable_Throws()
+    {
+        ShouldFail("[a.b.c]\n[a]\nb.d = 1\n[a.b]\n");
+    }
+
+    [Test]
+    public void SubTableHeader_AfterDottedKeysIntoImplicitTable()
+    {
+        Parse("[a.b.c]\n[a]\nb.d = 1\nb.e = 2\n[a.b.f]\ng = 3\n", document =>
+        {
+            var b = document.RootNode["a"u8]["b"u8];
+            b["d"u8].GetInt64().ShouldBe(1);
+            b["e"u8].GetInt64().ShouldBe(2);
+            b["f"u8]["g"u8].GetInt64().ShouldBe(3);
+        });
     }
 
     [Test]

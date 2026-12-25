@@ -13,6 +13,8 @@ internal sealed partial class TomlTable
 
     internal bool IsTableHeaderDefinitionPosition => (state & TomlTableState.Defined) != 0;
 
+    internal bool IsDefinedByDottedKey => (state & TomlTableState.DottedKey) != 0;
+
     internal bool IsViaArrayOfTables => (state & TomlTableState.ViaArrayOfTables) != 0;
 
     internal static Span<TomlString> AppendComments(ref List<TomlString>? comments, int commentCount)
@@ -134,7 +136,7 @@ internal sealed partial class TomlTable
 
         if (!newTable)
         {
-            if (table.IsTableHeaderDefinitionPosition || !table.IsTableHeader)
+            if (table.IsTableHeaderDefinitionPosition || table.IsDefinedByDottedKey || !table.IsTableHeader)
             {
                 ExceptionHelper.ThrowTableHeaderIsDefined(hashedKey.Key.Utf16String);
             }
@@ -151,7 +153,7 @@ internal sealed partial class TomlTable
         ref var entry = ref FindEntry(key, hashCode);
         if (Unsafe.IsNullRef(ref entry))
         {
-            return AddTable(key, hashCode, TomlTableState.None);
+            return AddTable(key, hashCode, TomlTableState.DottedKey);
         }
 
         var value = entry.value;
@@ -161,6 +163,7 @@ internal sealed partial class TomlTable
             {
                 ExceptionHelper.ThrowTheKeyIsDefinedAsTable();
             }
+            table.state |= TomlTableState.DottedKey;
             return table;
         }
         if (value is TomlTableArray)
