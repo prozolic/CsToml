@@ -43,6 +43,7 @@ public partial class TomlDocument
 
         List<CsTomlParseException>? exceptions = null;
         TomlTable currentTable = table;
+        var tableDepth = 0;
 
         // Comments are attached to the table / array of tables in commentOwner,
         // or to its key/value at commentEntryIndex when the index is not negative.
@@ -79,15 +80,17 @@ public partial class TomlDocument
                     case ParserState.KeyValue:
                         var keyValueTable = currentTable;
                         var keyMirror = tableKeyMirror;
+                        var depth = tableDepth;
                         var readResult = parser.reader.ReadKey(true, keyMirror, out var key);
                         while (readResult == ReadKeyResult.FoundDot)
                         {
+                            parser.reader.EnsureCanNest(depth++);
                             keyValueTable = keyValueTable.GetOrAddKeyTable(key);
                             keyMirror = keyMirror?.TryGetMirrorChild(key);
                             readResult = parser.reader.ReadKey(false, keyMirror, out key);
                         }
 
-                        var value = parser.reader.ReadValue(depth: 0);
+                        var value = parser.reader.ReadValue(depth);
                         var entryIndex = keyValueTable.AddKeyValue(key, value);
                         commentOwner = keyValueTable;
                         commentEntryIndex = entryIndex;
@@ -95,16 +98,21 @@ public partial class TomlDocument
 
                     case ParserState.TableHeader:
                         currentTable = table;
+                        tableDepth = 0;
                         var readTableHeaderResult = parser.reader.ReadTableHeaderKey(true, currentTable, out var tableHeaderKey);
                         var tableMirror = default(TomlTable);
                         while (readTableHeaderResult == ReadKeyResult.FoundDot)
                         {
+                            parser.reader.EnsureCanNest(tableDepth);
                             currentTable = currentTable.GetOrAddTableHeaderKeyTable(tableHeaderKey, out _);
+                            tableDepth++;
                             tableMirror = currentTable == aotCurrentElement ? aotPreviousElement : tableMirror?.TryGetMirrorChild(tableHeaderKey);
                             readTableHeaderResult = parser.reader.ReadTableHeaderKey(false, currentTable, out tableHeaderKey);
                         }
 
+                        parser.reader.EnsureCanNest(tableDepth);
                         currentTable = currentTable.AddTableHeaderKeyLastTable(tableHeaderKey);
+                        tableDepth++;
                         var structuralMirror = tableMirror?.TryGetMirrorChild(tableHeaderKey);
                         if (structuralMirror is not null)
                         {
@@ -118,13 +126,18 @@ public partial class TomlDocument
 
                     case ParserState.ArrayOfTablesHeader:
                         currentTable = table;
+                        tableDepth = 0;
                         var readArrayOfTableHeaderResult = parser.reader.ReadArrayOfTableHeaderKey(true, currentTable, out var arrayOfTableHeaderKey);
                         while (readArrayOfTableHeaderResult == ReadKeyResult.FoundDot)
                         {
+                            parser.reader.EnsureCanNest(tableDepth);
                             currentTable = currentTable.GetOrAddArrayOfTableHeaderKeyTable(arrayOfTableHeaderKey);
+                            tableDepth++;
                             readArrayOfTableHeaderResult = parser.reader.ReadArrayOfTableHeaderKey(false, currentTable, out arrayOfTableHeaderKey);
                         }
+                        parser.reader.EnsureCanNest(tableDepth);
                         currentTable = currentTable.AddArrayOfTableHeaderKeyLastTable(arrayOfTableHeaderKey, out var tableArray, out aotPreviousElement);
+                        tableDepth++;
                         if (aotPreviousElement is not null)
                         {
                             currentTable.EnsureCapacity(aotPreviousElement.Count);

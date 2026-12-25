@@ -170,13 +170,13 @@ internal static class ExceptionHelper
     [DoesNotReturn]
     internal static void ThrowMaxDepthExceeded(int maxDepth)
     {
-        ThrowException($@"The maximum depth of {maxDepth} for nested arrays and inline tables has been exceeded. Change CsTomlSerializerOptions.MaxDepth to allow deeper nesting.");
+        ThrowException($@"The maximum depth of {maxDepth} for nested tables and arrays has been exceeded. Change CsTomlSerializerOptions.MaxDepth to allow deeper nesting.");
     }
 
     [DoesNotReturn]
     internal static void ThrowInsufficientExecutionStack()
     {
-        ThrowException($@"Arrays and inline tables are nested too deeply for the remaining stack space.");
+        ThrowException($@"Tables and arrays are nested too deeply for the remaining stack space.");
     }
 
     [DoesNotReturn]

@@ -78,7 +78,7 @@ Three things to know before editing the reader:
 
 - The whole chain is `ref struct`s threaded by `ref`. Adding a field or changing a signature ripples through every layer.
 - The reader must survive input split across multiple `ReadOnlySequence<byte>` segments. Nearly all tests feed a single span, so segment-boundary paths are easy to leave silently untested. `BasicStringSlowPathTest.cs` and `ArrayReadMultiSegmentTest.cs` show the pattern: build a real multi-segment sequence from the internal `ByteSequenceSegment` (reachable from tests via `InternalsVisibleTo`).
-- Arrays and inline tables are read recursively, and a stack overflow cannot be caught. `ReadValue(depth)` threads the nesting depth as a parameter, and `ReadArray` / `ReadInlineTable` start with `EnsureCanNest(depth)`, which enforces `CsTomlSerializerOptions.MaxDepth` (default 64). Any new recursive read must do the same; `NestingDepthTest.cs` covers it.
+- Arrays and inline tables are read recursively, and a stack overflow cannot be caught. `ReadValue(depth)` threads the nesting depth as a parameter, and `ReadArray` / `ReadInlineTable` start with `EnsureCanNest(depth)`, which enforces `CsTomlSerializerOptions.MaxDepth` (default 64). Dotted keys and table headers are read in a loop, but the tree they build is walked recursively, so `TomlDocument.Parse` and `ReadInlineTable` pass every header part, and every dotted key part except the last, through the same check. Any new recursive read must do the same; `NestingDepthTest.cs` covers it.
 
 ### Errors accumulate; they don't fail fast
 
