@@ -1,5 +1,6 @@
 ﻿#pragma warning disable CS8618
 
+using System.Collections.Concurrent;
 using CsToml.Generator.Tests;
 
 namespace CsToml.Generator.Other; // Separate namespace for verification.
@@ -105,4 +106,31 @@ public partial class B
 {
     [TomlValueOnSerialized]
     public string Name { get; set; }
+}
+
+[TomlSerializedObject]
+internal partial class TypeNamedTables
+{
+    [TomlValueOnSerialized]
+    public Dictionary<string, A> Tables { get; set; }
+
+    [TomlValueOnSerialized]
+    public Dictionary<string, Dictionary<string, long>> Nested { get; set; }
+}
+
+[TomlSerializedObject]
+internal partial class TypeNestedConcurrentQueue
+{
+    [TomlValueOnSerialized]
+    public ConcurrentQueue<SimpleStruct> Queue { get; set; }
+}
+
+[TomlSerializedObject]
+internal partial class TypeNestedConcurrentQueueParent
+{
+    [TomlValueOnSerialized]
+    public TypeNestedConcurrentQueue Child { get; set; }
+
+    [TomlValueOnSerialized]
+    public Dictionary<string, TypeNestedConcurrentQueue> Map { get; set; }
 }

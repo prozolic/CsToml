@@ -90,6 +90,14 @@ public class TypeDictionaryTest
     }
 
     [Test]
+    public void Deserialize_NestedTableKeepsKeyType()
+    {
+        var type = CsTomlSerializer.Deserialize<TypeDictionary>("[Value.x]\ny = 1\n"u8);
+
+        type.Value["x"].ShouldBeAssignableTo<IDictionary<string, object?>>()!["y"].ShouldBe(1L);
+    }
+
+    [Test]
     public void Deserialize()
     {
         {
