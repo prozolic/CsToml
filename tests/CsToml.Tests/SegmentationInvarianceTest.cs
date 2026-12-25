@@ -144,7 +144,7 @@ public class SegmentationInvarianceTest
     {
         ShouldNotDependOnSegmentation(
             Version110,
-            "1.", "1.2_", "1e+", "1.5.2", "12.3-05-27", "-1.2-05-27");
+            "1.", "1.2_", "1e+", "1.5.2", "12.3-05-27", "-1.2-05-27", "1e2323");
     }
 
     [Test]

@@ -61,6 +61,8 @@ internal sealed partial class TomlFloat(double value) : TomlValue
 
         if (double.TryParse(bytes, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint | NumberStyles.AllowExponent, CultureInfo.InvariantCulture, out var value))
         {
+            if (double.IsInfinity(value)) ExceptionHelper.ThrowOverflowDuringParsingOfNumericTypes();
+
             return new TomlFloat(value);
         }
 
