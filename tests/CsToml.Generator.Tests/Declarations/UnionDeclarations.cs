@@ -233,6 +233,13 @@ public partial class GenericUnionHolder
 }
 
 [TomlSerializedObject]
+public partial class NestedMemberPinHolder
+{
+    [TomlValueOnSerialized]
+    public GenericUnionHolder Child { get; set; }
+}
+
+[TomlSerializedObject]
 public partial class PinnedUnionHolder
 {
     [TomlValueOnSerialized]

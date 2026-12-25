@@ -175,6 +175,24 @@ public class UnionTest
     }
 
     [Test]
+    public void RoundTripNestedObjectWithMemberLevelPin()
+    {
+        var target = new NestedMemberPinHolder()
+        {
+            Child = new GenericUnionHolder() { Value = new ListOrText<long>(new List<long> { 1, 2 }) },
+        };
+        using var bytes = CsTomlSerializer.Serialize(target);
+
+        using var buffer = Utf8String.CreateWriter(out var writer);
+        writer.AppendLine("Child.Value = [ 1, 2 ]");
+        writer.Flush();
+        bytes.ByteSpan.ToArray().ShouldBe(buffer.ToArray());
+
+        var deserialized = CsTomlSerializer.Deserialize<NestedMemberPinHolder>(bytes.ByteSpan);
+        ((List<long>)deserialized!.Child.Value.Value!).ShouldBe(new List<long> { 1, 2 });
+    }
+
+    [Test]
     public void RoundTripUnionPinnedToPoco()
     {
         var target = new PinnedUnionHolder() { Value = new PinnedUnion(new PinCaseA() { Number = 5 }) };

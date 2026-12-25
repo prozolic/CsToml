@@ -179,13 +179,18 @@ internal static class SymbolUtility
             {
                 SearchReachableTypes(typeSymbols, pinnedCaseType);
             }
-            // Only the property types are needed here; FilterTomlValueOnSerializedMembers would also run
-            // the union pin analysis (case lookup, formatter-name formatting) whose results are discarded.
+            // Only the property types and member-level pins are needed here; FilterTomlValueOnSerializedMembers
+            // would also run the union pin analysis (case lookup, formatter-name formatting) whose results are discarded.
             foreach (var property in namedSymbol.GetPublicProperties())
             {
                 if (property.GetAttributeData("CsToml", "TomlValueOnSerializedAttribute").Any())
                 {
-                    SearchReachableTypes(typeSymbols, property.Type);
+                    var memberPinnedType = property.GetAttributeData("CsToml", "TomlUnionAttribute").FirstOrDefault()?.AttributeClass!.TypeArguments.FirstOrDefault();
+                    var isMemberPinned = memberPinnedType != null &&
+                        property.Type is INamedTypeSymbol unionType &&
+                        UnionSymbolAnalyzer.TryGetUnionCases(unionType, out var caseTypes, out _) &&
+                        IndexOfSymbolType(caseTypes, memberPinnedType) >= 0;
+                    SearchReachableTypes(typeSymbols, isMemberPinned ? memberPinnedType! : property.Type);
                 }
             }
         }
