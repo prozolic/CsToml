@@ -53,6 +53,11 @@ public abstract class CollectionBaseFormatter<TCollection, TElement, TMediator> 
             return false; // not reached.
         }
 
+        if (!writer.IsRoot)
+        {
+            return false;
+        }
+
         return TrySerializeTomlArrayHeaderStyle(ref writer, header, target, options);
     }
 

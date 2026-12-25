@@ -33,7 +33,7 @@ public abstract class DictionaryBaseFormatter<TKey, TValue, TDictionary, TMediat
             {
                 var keyNode = new TomlDocumentNode(key);
                 var valueNode = TomlDocumentNode.CreateNode(value);
-                if (value is TomlTable)
+                if (value is TomlTable && typeof(TValue) == typeof(object))
                 {
                     AddValue(dictionary,
                         keyFormatter!.Deserialize(ref keyNode, options),

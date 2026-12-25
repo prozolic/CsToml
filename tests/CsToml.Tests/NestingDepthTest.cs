@@ -15,6 +15,9 @@ public class NestingDepthTest
     private static string Repeat(string value, int count)
         => string.Concat(Enumerable.Repeat(value, count));
 
+    private static string Key(int count)
+        => string.Join('.', Enumerable.Repeat("a", count));
+
     private static ReadOnlySequence<byte> Split(byte[] bytes)
     {
         const int ChunkSize = 7;
@@ -34,7 +37,7 @@ public class NestingDepthTest
         CsTomlSerializer.Deserialize<TomlDocument>(Split(bytes), options);
     }
 
-    private static void ShouldFail(string toml, string message, CsTomlSerializerOptions? options = null)
+    private static void ShouldFail(string toml, string message, CsTomlSerializerOptions? options = null, long lineNumber = 1)
     {
         var bytes = Encoding.UTF8.GetBytes(toml);
         ShouldBeSingleError(Should.Throw<CsTomlSerializeException>(() => CsTomlSerializer.Deserialize<TomlDocument>(bytes.AsSpan(), options)));
@@ -43,7 +46,7 @@ public class NestingDepthTest
         void ShouldBeSingleError(CsTomlSerializeException exception)
         {
             var parseException = exception.ParseExceptions!.ShouldHaveSingleItem();
-            parseException.LineNumber.ShouldBe(1);
+            parseException.LineNumber.ShouldBe(lineNumber);
             parseException.InnerException!.Message.ShouldContain(message);
         }
     }
@@ -100,6 +103,69 @@ public class NestingDepthTest
     }
 
     [Test]
+    [Arguments("[{0}]\n", 64)]
+    [Arguments("[[{0}]]\n", 64)]
+    [Arguments("{0}.b = 1\n", 64)]
+    [Arguments("x = {{ {0}.b = 1 }}\n", 63)]
+    public void DefaultMaxDepth_LimitsKeyParts(string format, int count)
+    {
+        ShouldParse(string.Format(format, Key(count)));
+        ShouldFail(string.Format(format, Key(count + 1)), "maximum depth of 64");
+    }
+
+    [Test]
+    [Arguments("a.b = [{ c.d = 1 }]\n", 4, 1)]
+    [Arguments("x = { a.b = 1, c.d = [1] }\n", 3, 1)]
+    [Arguments("[a.b]\nc.d = [1]\n", 4, 2)]
+    [Arguments("[[a.b]]\nc.d = 1\n", 3, 2)]
+    [Arguments("[a.b]\n[c]\nd.e.f = 1\n", 3, 3)]
+    public void MaxDepth_CountsTablesKeysAndArraysTogether(string toml, int depth, long lastLine)
+    {
+        ShouldParse(toml, CsTomlSerializerOptions.Default with { MaxDepth = depth });
+        ShouldFail(toml, $"maximum depth of {depth - 1}", CsTomlSerializerOptions.Default with { MaxDepth = depth - 1 }, lastLine);
+    }
+
+    [Test]
+    [Arguments("[a.b.c]\n[a]\nb = 1\n")]
+    [Arguments("[[a.b.c]]\n[a]\nb = 1\n")]
+    [Arguments("a.b.c = 1\na.b = 1\n")]
+    public void TooDeepKey_DoesNotDefineTheRejectedPart(string toml)
+    {
+        ShouldFail(toml, "maximum depth of 1", CsTomlSerializerOptions.Default with { MaxDepth = 1 });
+    }
+
+    [Test]
+    [Arguments("[a.b]\n[a.b]\nx = [1]\ny = [[1]]\nb = 1\n")]
+    [Arguments("[a.b]\n[[a.b]]\nx = [1]\ny = [[1]]\nb = 1\n")]
+    public void InvalidHeader_NextLinesCountFromTheLastValidPart(string toml)
+    {
+        var options = CsTomlSerializerOptions.Default with { MaxDepth = 2 };
+
+        var exception = Should.Throw<CsTomlSerializeException>(() => CsTomlSerializer.Deserialize<TomlDocument>(Encoding.UTF8.GetBytes(toml), options));
+
+        exception.ParseExceptions!.Select(e => e.LineNumber).ShouldBe([2L, 4L, 5L]);
+    }
+
+    [Test]
+    public void DefaultMaxDepth_DocumentCanBeConvertedAndSerialized()
+    {
+        var toml = string.Concat(Enumerable.Range(1, 64).Select(count => $"[[{Key(count)}]]\n")) + "b = 1\n";
+        var document = CsTomlSerializer.Deserialize<TomlDocument>(Encoding.UTF8.GetBytes(toml));
+        using var serialized = CsTomlSerializer.Serialize(document);
+
+        var table = document.ToDictionary<object, object>();
+        var node = CsTomlSerializer.Deserialize<TomlDocument>(serialized.ByteSpan).RootNode;
+        for (var i = 0; i < 64; i++)
+        {
+            table = (IDictionary<object, object>)((IList<object>)table["a"])[0];
+            node = node["a"u8][0];
+        }
+
+        table["b"].ShouldBe(1L);
+        node["b"u8].GetInt64().ShouldBe(1L);
+    }
+
+    [Test]
     public void MaxDepth_CanBeChanged()
     {
         var options = CsTomlSerializerOptions.Default with { MaxDepth = 2 };
@@ -121,11 +187,14 @@ public class NestingDepthTest
             $"c = {Repeat("[", 64)}1{Repeat("]", 64)}",     // 3: still allowed after the error above
             "d = @",                                        // 4: unrelated error
             "e = 2",
+            $"[f.{Key(64)}]",                               // 6: too deep
+            "[g]",
+            "h = @",                                        // 8: unrelated error
             "");
 
         var exception = Should.Throw<CsTomlSerializeException>(() => CsTomlSerializer.Deserialize<TomlDocument>(Encoding.UTF8.GetBytes(toml)));
 
-        exception.ParseExceptions!.Select(e => e.LineNumber).ShouldBe([2L, 4L]);
+        exception.ParseExceptions!.Select(e => e.LineNumber).ShouldBe([2L, 4L, 6L, 8L]);
         exception.ParseExceptions!.First().InnerException!.Message.ShouldContain("maximum depth of 64");
     }
 

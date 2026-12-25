@@ -1608,7 +1608,7 @@ internal ref struct CsTomlReader
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private readonly void EnsureCanNest(int depth)
+    internal readonly void EnsureCanNest(int depth)
     {
         if (depth >= maxDepth)
             ExceptionHelper.ThrowMaxDepthExceeded(maxDepth);
@@ -1776,15 +1776,17 @@ internal ref struct CsTomlReader
         do
         {
             var table = inlineTable.Table;
+            var valueDepth = depth;
 
             var readResult = ReadKey(true, null, out var key);
             while (readResult == ReadKeyResult.FoundDot)
             {
+                EnsureCanNest(valueDepth++);
                 table = table.GetOrAddKeyTable(key);
                 readResult = ReadKey(false, null, out key);
             }
 
-            table.AddKeyValue(key, ReadValue(depth));
+            table.AddKeyValue(key, ReadValue(valueDepth));
 
             if (spec.AllowNewlinesInInlineTables) // TOML v1.1.0
             {

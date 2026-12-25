@@ -897,9 +897,10 @@ For more information, please click [TOML v1.1.0 features overview](#toml-v110-fe
 
 #### MaxDepth
 
-`MaxDepth` limits how deeply arrays and inline tables can be nested when reading TOML. The default is 64.
-A value nested deeper than this is reported as a parse error (`CsTomlSerializeException`), so untrusted input such as thousands of `[` cannot overflow the stack.
-The reader stops before the stack runs out even with a larger `MaxDepth`
+`MaxDepth` limits how deeply tables and arrays can be nested when reading TOML. The default is 64.
+Each array, each inline table, each part of a table header and each part of a dotted key before the last one counts as one level. For example, `c.d = [1]` under `[a.b]` is 4 levels deep. An array of tables header counts the same as a table header, so `[[a]]` is one level.
+TOML nested deeper than this is reported as a parse error (`CsTomlSerializeException`, or `CsTomlException` from `DeserializeValueType`), so untrusted input such as thousands of `[` or `a.a.a...` cannot overflow the stack.
+Raise `MaxDepth` only for trusted input. The reader stops before the stack runs out even with a larger value, but converting or serializing a document that is thousands of levels deep can still overflow the stack.
 
 ```csharp
 var options = CsTomlSerializerOptions.Default with
