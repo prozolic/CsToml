@@ -9,8 +9,8 @@
 
 CsToml is a fast, low allocation [TOML](https://toml.io/en/) parser and serializer for .NET. You can try it in the [Playground](https://cstoml-playground.prozolic.workers.dev/).
 
-![Parse TOML](./img/benchmark_parse.png)
-![Serialize/Deserialize TOML](./img/benchmark_serialization-deserialization.png)
+![Parse TOML](https://raw.githubusercontent.com/prozolic/CsToml/main/img/benchmark_parse.png)
+![Serialize/Deserialize TOML](https://raw.githubusercontent.com/prozolic/CsToml/main/img/benchmark_serialization-deserialization.png)
 
 > These benchmarks compare CsToml with other .NET TOML libraries on .NET 10 and .NET 11.
 > See [Performance](#performance) for what is measured and how to reproduce the results.
@@ -1100,7 +1100,7 @@ var value2 = keyNode2.GetString(); // value
 ```
 
 The best performance is achieved with `ReadOnlySpan<byte>`.
-`ReadOnlySpan<char>` is a little slower because the key is converted from UTF-16 to UTF-8 first.
+`ReadOnlySpan<char>` is about 2 to 3 times slower because the key is converted from UTF-16 to UTF-8 first.
 
 ### TOML String
 
@@ -1970,20 +1970,23 @@ Update all CsToml packages to the same version. `CsToml.Generator` v1.8.6 does n
 | [Default TOML specification](#spec) | TOML v1.0.0 | TOML v1.1.0 |
 | Supported .NET versions | .NET 8, 9 and 10 | .NET 10 and 11 |
 | [Type conversion](#type-conversion) | Converted when possible (for example, `"123"` to `int`) | Not converted |
+| [`Get` and `TryGet` methods of `TomlDocumentNode` and `TomlValue`](#tomldocumentnode-api) (for example, `GetString`) | Converted when possible (for example, `GetString` on a TOML integer) | Not converted, except `GetDouble` on a TOML integer |
 | [Deserialize an offset date-time to `DateTime`](#type-conversion) | The time is kept as written | Converted to UTC |
 | [Deserialize a local date to `DateTime`](#type-conversion) | `DateTimeKind.Local` | `DateTimeKind.Unspecified` |
 | [Serialize a UTC `DateTime`](#type-conversion) | Written without `Z` | Written with `Z` |
 | Float that is too large (for example, `1e400`) | Read as `inf` | Parse error |
+| Number that does not fit in the target type (for example, `999` to `byte`) | `OverflowException` | `CsTomlSerializeException` (`CsTomlException` in `DeserializeValueType<T>`) |
 | [Text after the value in `DeserializeValueType<T>`](#other-deserializeserialize-apis) | Ignored | Error |
 | [Serialize an array or a collection as the root](#limitations) | Written as invalid TOML | `CsTomlSerializeException` |
 | [Return type of `GetArray` of `TomlDocumentNode` and `TomlValue`](#tomldocumentnode-api) | `ReadOnlyCollection` | `ImmutableArray` |
 | [`CanGetValue`, `GetArrayValue`, `GetImmutableArray` and `GetNumber<T>` of `TomlDocumentNode` and `TomlValue`](#tomldocumentnode-api) | Available | Removed, including their `TryGet` versions |
 | `GetTomlValue` of `TomlDocumentNode` | Available | Removed |
 | `GetValue<T>` and `TryGetValue<T>` of `TomlValue` | Available | Removed |
+| [`TryGetValue<T>` of a `TomlDocumentNode` without a value](#tomldocumentnode-api) | Returns true | Returns false |
 | Key type when you use `foreach` on `TomlDocumentNode` | `TomlValue` | `TomlDocumentNode` |
 | [Nesting depth limit (`MaxDepth`)](#maxdepth) | No limit | 64 levels by default |
 | [`Serialize` method of custom formatters](#customize-formatter) | Has the `TBufferWriter` type parameter | No type parameter |
-| [Buffer writer argument of the Serialize API](#serialize-api) | `ref TBufferWriter` | `IBufferWriter<byte>` |
+| [Buffer writer argument of the Serialize API](#serialize-api) | `ref TBufferWriter` | `IBufferWriter<byte>`. If the writer is a `struct`, it is copied, so your variable is not updated. |
 
 Performance
 ---
