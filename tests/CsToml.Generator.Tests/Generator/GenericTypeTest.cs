@@ -125,6 +125,18 @@ public class GenericTypeTest
     }
 
     [Test]
+    public void SerializeArrayWithArrayHeaderOption()
+    {
+        using var bytes = CsTomlSerializer.Serialize(new GenericArrayType<int>() { Values = [1, 2] }, Option.ArrayHeader);
+
+        using var buffer = Utf8String.CreateWriter(out var writer);
+        writer.AppendLine("Values = [ 1, 2 ]");
+        writer.Flush();
+
+        bytes.ByteSpan.ToArray().ShouldBe(buffer.ToArray());
+    }
+
+    [Test]
     public void SerializeWithHeaderAndArrayHeaderOption()
     {
         var value = new GenericType<Simple>()

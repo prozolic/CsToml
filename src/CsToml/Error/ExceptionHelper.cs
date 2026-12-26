@@ -572,6 +572,12 @@ internal static class ExceptionHelper
     }
 
     [DoesNotReturn]
+    internal static void ThrowRootArrayNotSupported()
+    {
+        ThrowException("An array cannot be the root of a TOML document.");
+    }
+
+    [DoesNotReturn]
     internal static void ThrowSerializationFailedAsKey(Type type)
     {
         ThrowException($@"Cannot serialize to {type} as a key.");

@@ -399,7 +399,7 @@ public struct TomlDocumentNode
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public NodeEnumerator GetEnumerator()
-        => new (value as TomlTable, HasValue);
+        => new (value as TomlTable ?? (value as TomlInlineTable)?.Table, HasValue);
 
     public override string ToString()
     {

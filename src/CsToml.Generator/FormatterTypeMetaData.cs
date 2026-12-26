@@ -116,6 +116,11 @@ internal static class FormatterTypeMetaData
         "global::System.Numerics.Decimal128",
     };
 
+    private static readonly HashSet<string> tableBuiltInTypes = new()
+    {
+        "global::System.Collections.Hashtable",
+    };
+
     private static readonly HashSet<string> builtInFormatterTypeMap = new()
     {
         "bool",
@@ -488,6 +493,11 @@ internal static class FormatterTypeMetaData
             return false;
         }
 
+        if (tableBuiltInTypes.Contains(type.ToFullFormatString()))
+        {
+            return true;
+        }
+
         return GetTomlSerializationKind(type) switch
         {
             TomlSerializationKind.Primitive or
@@ -495,6 +505,10 @@ internal static class FormatterTypeMetaData
             TomlSerializationKind.PrimitiveCollection or
             TomlSerializationKind.Enum or
             TomlSerializationKind.Object or
+            TomlSerializationKind.Class or
+            TomlSerializationKind.Struct or
+            TomlSerializationKind.Interface or
+            TomlSerializationKind.TypeParameter or
             TomlSerializationKind.TomlSerializedObjectArray or
             TomlSerializationKind.TomlSerializedObjectCollection => false,
             _ => true,

@@ -1283,6 +1283,11 @@ public ref struct Utf8TomlDocumentWriter
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void BeginArray()
     {
+        if (IsRoot && WrittenSize == 0)
+        {
+            ExceptionHelper.ThrowRootArrayNotSupported();
+        }
+
         if (this.CurrentState.state != TomlValueState.ArrayOfTable)
         {
             valueStates.Add((TomlValueState.Array, dottedKeys.Count));

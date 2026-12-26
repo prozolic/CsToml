@@ -2,6 +2,7 @@
 using System.Collections.Frozen;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Runtime.Serialization;
 
 namespace CsToml.Formatter;
@@ -30,13 +31,21 @@ public sealed class EnumFormatter<[DynamicallyAccessedMembers(DynamicallyAccesse
                 var enumValue = (TEnum)e.GetValue(null)!;
                 var enumValueString = e.Name;
 
-                serializedEnumTable.Add(enumValue, e.Name);
+                serializedEnumTable.TryAdd(enumValue, e.Name);
                 deserializedEnumTable.Add(e.Name, enumValue);
 
                 if (e.GetCustomAttributes().OfType<EnumMemberAttribute>().FirstOrDefault() is { Value: { } enumMember })
                 {
-                    (serializedEnumMemberTable ??= new()).Add(enumValue, enumMember);
-                    (deserializedEnumMemberTable ??= new()).Add(enumMember, enumValue);
+                    (serializedEnumMemberTable ??= new()).TryAdd(enumValue, enumMember);
+                    ref var memberValue = ref CollectionsMarshal.GetValueRefOrAddDefault(deserializedEnumMemberTable ??= new(), enumMember, out var exists);
+                    if (!exists)
+                    {
+                        memberValue = enumValue;
+                    }
+                    else if (!enumValue.Equals(memberValue))
+                    {
+                        ExceptionHelper.ThrowException($"The EnumMember value '{enumMember}' is assigned to different values of {typeof(TEnum)}.");
+                    }
                 }
             }
         }

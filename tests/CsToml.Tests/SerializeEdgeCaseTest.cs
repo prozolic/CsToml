@@ -110,6 +110,12 @@ public class SerializeEdgeCaseTest
     }
 
     [Test]
+    public void RootArray_ThrowsSerializeException()
+    {
+        Should.Throw<CsTomlSerializeException>(() => CsTomlSerializer.Serialize(new int[] { 1 }));
+    }
+
+    [Test]
     public void Hashtable_RootKeyValueLines()
     {
         var value = new Hashtable { ["a"] = new Dictionary<string, object?> { ["x"] = 1 } };

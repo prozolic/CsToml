@@ -60,6 +60,13 @@ internal partial class GenericType<T>
 }
 
 [TomlSerializedObject]
+internal partial class GenericArrayType<T>
+{
+    [TomlValueOnSerialized]
+    public T[] Values { get; set; }
+}
+
+[TomlSerializedObject]
 internal partial class Simple
 {
     [TomlValueOnSerialized]

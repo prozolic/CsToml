@@ -428,6 +428,16 @@ value3 = 3
     }
 
     [Test]
+    public void EnumerateInlineTableNode()
+    {
+        var document = CsTomlSerializer.Deserialize<TomlDocument>("t = { k = 1 }"u8);
+
+        var enumerator = document.RootNode["t"u8].GetEnumerator();
+        enumerator.MoveNext().ShouldBeTrue();
+        enumerator.Current.Key.GetString().ShouldBe("k");
+    }
+
+    [Test]
     public void KeyNodeGetObjectReturnsKeyBytes()
     {
         var document = CsTomlSerializer.Deserialize<TomlDocument>("'k' = 1\n"u8);

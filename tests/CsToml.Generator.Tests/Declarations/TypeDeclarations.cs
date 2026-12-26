@@ -6,6 +6,7 @@ using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using System.Collections.ObjectModel;
+using System.Runtime.Serialization;
 using System.Text;
 
 using CsToml.Generator.Other;
@@ -592,6 +593,9 @@ internal partial class TypeTableArrayBeforeNonTableArray
 
     [TomlValueOnSerialized]
     public List<ArrayList> ArrayLists { get; set; }
+
+    [TomlValueOnSerialized]
+    public SpecialHash[] Hashes { get; set; }
 }
 
 [TomlSerializedObject]
@@ -1039,7 +1043,14 @@ public enum Color
 {
     Red,
     Green,
-    Blue
+    Blue,
+    Azure = Blue,
+    [EnumMember(Value = "aqua")]
+    Aqua = 3,
+    [EnumMember(Value = "cyan")]
+    Cyan = Aqua,
+    [EnumMember(Value = "aqua")]
+    Turquoise = Aqua
 }
 
 [TomlSerializedObject]
