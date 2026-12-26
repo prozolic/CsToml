@@ -170,8 +170,10 @@ internal static class CsTomlKeyCache
         if (!(typeMeta.Validate(context) && constructorMeta.Validate(context)))
             return;
 
+        var typeName = string.IsNullOrWhiteSpace(typeMeta.NameSpace) ? typeMeta.TypeName : $"{typeMeta.NameSpace}.{typeMeta.TypeName}";
+
         // '<' and '>' are not allowed in file names.
-        var replaceTypeName = typeMeta.TypeName.Replace("<", "_").Replace(">", "_").Replace(",", "_").Replace(" ", "");
+        var replaceTypeName = typeName.Replace("<", "_").Replace(">", "_").Replace(",", "_").Replace(" ", "").Replace("@", "");
 
         context.AddSource($"{replaceTypeName}_generated.g.cs", Generate(typeMeta, constructorMeta));
     }
