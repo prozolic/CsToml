@@ -22,6 +22,7 @@ public class ClassSerializationBenchmark
     [GlobalSetup]
     public void GlobalSetup()
     {
+        TomletMapper.Register();
         testTomlSerializedObject = new TestTomlSerializedObject()
         {
             Str = "I'm a string. You can quote me. Name\tJosé\nLocation\tSF.",

@@ -43,6 +43,7 @@ Value =  ""Hammer3""
     [GlobalSetup]
     public void GlobalSetup()
     {
+        TomletMapper.Register();
         tomlUtf16Text = TomlText;
     }
 

@@ -54,6 +54,7 @@ public partial class Table2
 // Tomlyn source generator (NativeAOT / trimming friendly).
 // Uses the same default options (property names as they are) as the reflection-based benchmarks.
 [TomlSerializable(typeof(TestTomlSerializedObject))]
+[TomlSerializable(typeof(Tomlyn.Model.TomlTable))]
 internal partial class TomlynContext : TomlSerializerContext
 {
 }

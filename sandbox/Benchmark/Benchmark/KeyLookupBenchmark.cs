@@ -13,9 +13,10 @@ namespace Benchmark;
 //         Tommy's indexer would add a placeholder node for a missing key, so it uses HasKey;
 //         RStein.TOML's indexer throws KeyNotFoundException, so it uses ContainsKey.
 // The CsToml baseline includes the UTF-16 to UTF-8 conversion of each key; the _Utf8 rows skip it.
-// Tomlet's GetSubTable, GetLong and ContainsKey parse the string as a dotted or quoted key on every call
-// (with culture-sensitive StartsWith/EndsWith), and GetLong looks the key up twice.
-// RStein.TOML keeps integers as strings, so RStein_Hit also parses the integer on every lookup.
+// RStein.TOML creates a TomlKey from each string key; the _TomlKey rows create the keys in the setup.
+// Tomlet uses the Entries dictionary, because GetSubTable, GetLong and ContainsKey parse the string as a dotted
+// or quoted key on every call.
+// RStein.TOML keeps integers as strings, so the RStein Hit rows also parse the integer on every lookup.
 // Each library parses only in its own methods' setup so that one library does not change another's PGO profile.
 [GroupBenchmarksBy(BenchmarkLogicalGroupRule.ByCategory)]
 [CategoriesColumn]
@@ -28,6 +29,9 @@ public class KeyLookupBenchmark
     private byte[][] tableNamesUtf8;
     private byte[][] keyNamesUtf8;
     private byte[][] missingKeyNamesUtf8;
+    private RSteinToml.TomlKey[] tableTomlKeys;
+    private RSteinToml.TomlKey[] keyTomlKeys;
+    private RSteinToml.TomlKey[] missingKeyTomlKeys;
     private TomlDocument csTomlDocument;
     private Tomlyn.Model.TomlTable tomlynTable;
     private Tomlet.Models.TomlDocument tomletDocument;
@@ -77,10 +81,13 @@ public class KeyLookupBenchmark
         tommyTable = Tommy.TOML.Parse(reader);
     }
 
-    [GlobalSetup(Targets = [nameof(RStein_Hit), nameof(RStein_Miss)])]
+    [GlobalSetup(Targets = [nameof(RStein_Hit), nameof(RStein_Hit_TomlKey), nameof(RStein_Miss), nameof(RStein_Miss_TomlKey)])]
     public void SetupRStein()
     {
         SetupKeys();
+        tableTomlKeys = tableNames.Select(name => new RSteinToml.TomlKey(name)).ToArray();
+        keyTomlKeys = keyNames.Select(name => new RSteinToml.TomlKey(name)).ToArray();
+        missingKeyTomlKeys = missingKeyNames.Select(name => new RSteinToml.TomlKey(name)).ToArray();
         rsteinTable = RSteinToml.TomlSerializer.Deserialize(GridText());
     }
 
@@ -137,10 +144,10 @@ public class KeyLookupBenchmark
         long sum = 0;
         foreach (var tableName in tableNames)
         {
-            var table = tomletDocument.GetSubTable(tableName);
+            var entries = ((Tomlet.Models.TomlTable)tomletDocument.Entries[tableName]).Entries;
             foreach (var keyName in keyNames)
             {
-                sum += table.GetLong(keyName);
+                sum += ((Tomlet.Models.TomlLong)entries[keyName]).Value;
             }
         }
         return sum;
@@ -171,6 +178,21 @@ public class KeyLookupBenchmark
             foreach (var keyName in keyNames)
             {
                 sum += (long?)table[keyName] ?? 0;
+            }
+        }
+        return sum;
+    }
+
+    [BenchmarkCategory("Hit"), Benchmark]
+    public long RStein_Hit_TomlKey()
+    {
+        long sum = 0;
+        foreach (var tableKey in tableTomlKeys)
+        {
+            var table = rsteinTable[tableKey];
+            foreach (var key in keyTomlKeys)
+            {
+                sum += (long?)table[key] ?? 0;
             }
         }
         return sum;
@@ -238,10 +260,10 @@ public class KeyLookupBenchmark
         var found = 0;
         foreach (var tableName in tableNames)
         {
-            var table = tomletDocument.GetSubTable(tableName);
+            var entries = ((Tomlet.Models.TomlTable)tomletDocument.Entries[tableName]).Entries;
             foreach (var keyName in missingKeyNames)
             {
-                if (table.ContainsKey(keyName))
+                if (entries.ContainsKey(keyName))
                 {
                     found++;
                 }
@@ -278,6 +300,24 @@ public class KeyLookupBenchmark
             foreach (var keyName in missingKeyNames)
             {
                 if (table.ContainsKey(keyName))
+                {
+                    found++;
+                }
+            }
+        }
+        return found;
+    }
+
+    [BenchmarkCategory("Miss"), Benchmark]
+    public int RStein_Miss_TomlKey()
+    {
+        var found = 0;
+        foreach (var tableKey in tableTomlKeys)
+        {
+            var table = (RSteinToml.TomlTable)rsteinTable[tableKey];
+            foreach (var key in missingKeyTomlKeys)
+            {
+                if (table.ContainsKey(key))
                 {
                     found++;
                 }
