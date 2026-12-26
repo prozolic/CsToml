@@ -700,16 +700,19 @@ public class TypeNonTableElementArrayOfTableTest
     [Test]
     public void SerializeTableArrayBeforeNonTableArray()
     {
+        TomlValueFormatterResolver.Register(new SpecialHashFormatter());
         var type = new TypeTableArrayBeforeNonTableArray()
         {
             Items = [new TestStruct() { Value = 1, Str = "x" }],
             Lists = [[2]],
             Arrays = [[4]],
             ArrayLists = [new System.Collections.ArrayList() { 5 }],
+            Hashes = [new SpecialHash(6u)],
         };
 
         using var buffer = Utf8String.CreateWriter(out var writer);
         writer.AppendLine("Arrays = [ [ 4 ] ]");
+        writer.AppendLine("Hashes = [ 6 ]");
         writer.AppendLine("Lists = [ [ 2 ] ]");
         writer.AppendLine("ArrayLists = [ [ 5 ] ]");
         writer.AppendLine("[[Items]]");
