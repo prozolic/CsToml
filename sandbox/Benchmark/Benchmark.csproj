@@ -40,8 +40,8 @@
   <ItemGroup>
     <PackageReference Include="BenchmarkDotNet" Version="0.16.0-preview.2" />
     <PackageReference Include="RStein.TOML" Version="1.1.0" />
-    <PackageReference Include="Samboy063.Tomlet" Version="6.2.0" />
-    <PackageReference Include="Tomlyn" Version="2.11.1" />
+    <PackageReference Include="Samboy063.Tomlet" Version="7.0.0" />
+    <PackageReference Include="Tomlyn" Version="2.11.6" />
     <PackageReference Include="Tommy" Version="3.1.2" />
   </ItemGroup>
 

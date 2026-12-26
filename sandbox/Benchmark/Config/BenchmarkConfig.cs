@@ -42,12 +42,20 @@ internal class BenchmarkConfig : ManualConfig
             .WithId("Benchmark.NET 11.0"));
 
         // NuGet version
-        AddJob(Job.MediumRun
-            .WithStrategy(RunStrategy.Throughput)
-            .DontEnforcePowerPlan()
-            .WithToolchain(CsProjCoreToolchain.NetCoreApp10_0)
-            .WithCustomBuildConfiguration("NuGetCsToml")
-            .WithId("NuGetCsToml"));
+        if (!IsNuGetJobExcluded())
+        {
+            AddJob(Job.MediumRun
+                .WithStrategy(RunStrategy.Throughput)
+                .DontEnforcePowerPlan()
+                .WithToolchain(CsProjCoreToolchain.NetCoreApp10_0)
+                .WithCustomBuildConfiguration("NuGetCsToml")
+                .WithId("NuGetCsToml"));
+        }
     }
 
+    private static bool IsNuGetJobExcluded()
+    {
+        var value = Environment.GetEnvironmentVariable("CSTOML_BENCHMARK_EXCLUDE_NUGET");
+        return value == "1" || string.Equals(value, "true", StringComparison.OrdinalIgnoreCase);
+    }
 }
