@@ -15,8 +15,8 @@
 
   <ItemGroup>
     <PackageReference Include="BlazorMonaco" Version="3.5.0" />
-    <PackageReference Include="CsToml" Version="1.8.6" />
-    <PackageReference Include="CsToml.Extensions.Configuration" Version="1.8.6" />
+    <PackageReference Include="CsToml" Version="1.9.0" />
+    <PackageReference Include="CsToml.Extensions.Configuration" Version="1.9.0" />
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="11.0.0" />
     <PackageReference Include="Microsoft.AspNetCore.Components.Gateway" Version="11.0.0" PrivateAssets="all" />
     <PackageReference Include="Microsoft.FluentUI.AspNetCore.Components" Version="5.1.0" />
