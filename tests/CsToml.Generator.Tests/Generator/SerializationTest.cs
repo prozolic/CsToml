@@ -150,3 +150,23 @@ public class Issue70Test
     }
 }
 
+public class SameNameTypeTest
+{
+    [Test]
+    public void RoundTripWhenSameTypeNameInDifferentNamespaces()
+    {
+        using var buffer = Utf8String.CreateWriter(out var writer);
+        writer.AppendLine("[First]");
+        writer.AppendLine("Value = 1");
+        writer.AppendLine("[Second]");
+        writer.AppendLine("Name = \"second\"");
+        writer.Flush();
+
+        var target = CsTomlSerializer.Deserialize<SameNameTypeParent>(buffer.WrittenSpan);
+        target.First!.Value.ShouldBe(1);
+        target.Second!.Name.ShouldBe("second");
+
+        using var bytes = CsTomlSerializer.Serialize(target, Option.Header);
+        bytes.ByteSpan.ToArray().ShouldBe(buffer.ToArray());
+    }
+}
