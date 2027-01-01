@@ -61,52 +61,41 @@ internal ref struct CsTomlParser
 
         // Skip spaces and newlines
         reader.SkipWhiteSpaceAndNewLine();
-        try
-        {
-            // Reads building block of a TOML document.
-            // Determine and read the components from the first byte.
-            if (reader.TryPeek(out var ch))
-            {
-                switch (ch)
-                {
-                    case TomlCodes.Symbol.NUMBERSIGN:
-                        CurrentState = ParserState.Comment;
-                        return true;
-                    case TomlCodes.Symbol.LEFTSQUAREBRACKET: // table or array of tables
-                        if (reader.TryPeek(1, out var c) && TomlCodes.IsLeftSquareBrackets(c))
-                        {
-                            reader.Advance(2);
-                            CurrentState = ParserState.ArrayOfTablesHeader;
-                            return true;
-                        }
-                        else
-                        {
-                            reader.Advance(1);
-                            CurrentState = ParserState.TableHeader;
-                            return true;
-                        }
-                    default:
-                        {
-                            CurrentState = ParserState.KeyValue;
-                            return true;
-                        }
-                }
-            }
-            else
-            {
-                CurrentState = ParserState.ParseEnd;
-                return false;
-            }
-        }
-        catch (CsTomlException ce)
-        {
-            CurrentState = ParserState.ThrowException;
-            exception = new CsTomlParseException(ce, LineNumber);
-            // Skip lines where an error is thrown.
-            reader.SkipOneLine();
-        }
 
-        return false;
+        // Reads building block of a TOML document.
+        // Determine and read the components from the first byte.
+        if (reader.TryPeek(out var ch))
+        {
+            switch (ch)
+            {
+                case TomlCodes.Symbol.NUMBERSIGN:
+                    CurrentState = ParserState.Comment;
+                    return true;
+                case TomlCodes.Symbol.LEFTSQUAREBRACKET: // table or array of tables
+                    if (reader.TryPeek(1, out var c) && TomlCodes.IsLeftSquareBrackets(c))
+                    {
+                        reader.Advance(2);
+                        CurrentState = ParserState.ArrayOfTablesHeader;
+                        return true;
+                    }
+                    else
+                    {
+                        reader.Advance(1);
+                        CurrentState = ParserState.TableHeader;
+                        return true;
+                    }
+                default:
+                    {
+                        CurrentState = ParserState.KeyValue;
+                        return true;
+                    }
+            }
+        }
+        else
+        {
+            CurrentState = ParserState.ParseEnd;
+            return false;
+        }
     }
 
     public bool ReadEnd()
