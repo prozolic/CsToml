@@ -45,11 +45,6 @@ public partial class TomlDocument
         TomlTable currentTable = table;
         var tableDepth = 0;
 
-        // Comments are attached to the table / array of tables in commentOwner,
-        // or to its key/value at commentEntryIndex when the index is not negative.
-        TomlValue commentOwner = table;
-        var commentEntryIndex = -1;
-
         // Key-reuse sources: keys repeat because same-schema tables repeat, so the
         // previously completed sibling table (mirror) already holds identical key instances.
         TomlTable? tableKeyMirror = null;
@@ -92,8 +87,10 @@ public partial class TomlDocument
 
                         var value = parser.reader.ReadValue(depth);
                         var entryIndex = keyValueTable.AddKeyValue(key, value);
-                        commentOwner = keyValueTable;
-                        commentEntryIndex = entryIndex;
+                        if (commentsBuilder.Count > 0)
+                        {
+                            commentsBuilder.CopyToAndReturn(keyValueTable.AddKeyValueComments(entryIndex, commentsBuilder.Count));
+                        }
                         break;
 
                     case ParserState.TableHeader:
@@ -120,8 +117,10 @@ public partial class TomlDocument
                         }
                         tableKeyMirror = structuralMirror ?? previousTable;
                         previousTable = currentTable;
-                        commentOwner = currentTable;
-                        commentEntryIndex = -1;
+                        if (commentsBuilder.Count > 0)
+                        {
+                            commentsBuilder.CopyToAndReturn(currentTable.AddComments(commentsBuilder.Count));
+                        }
                         break;
 
                     case ParserState.ArrayOfTablesHeader:
@@ -145,33 +144,11 @@ public partial class TomlDocument
                         aotCurrentElement = currentTable;
                         tableKeyMirror = aotPreviousElement;
                         previousTable = currentTable;
-                        commentOwner = tableArray;
-                        commentEntryIndex = -1;
+                        if (commentsBuilder.Count > 0)
+                        {
+                            commentsBuilder.CopyToAndReturn(tableArray.AddComments(commentsBuilder.Count));
+                        }
                         break;
-
-                    case ParserState.ThrowException:
-                        exceptions ??= new List<CsTomlParseException>();
-                        exceptions?.Add(parser.GetException()!);
-                        break;
-
-                    default:
-                        break;
-                }
-
-                if (commentsBuilder.Count > 0)
-                {
-                    Span<TomlString> commentsSpan;
-                    if (commentOwner is TomlTable commentTable)
-                    {
-                        commentsSpan = commentEntryIndex >= 0
-                            ? commentTable.AddKeyValueComments(commentEntryIndex, commentsBuilder.Count)
-                            : commentTable.AddComments(commentsBuilder.Count);
-                    }
-                    else
-                    {
-                        commentsSpan = ((TomlTableArray)commentOwner).AddComments(commentsBuilder.Count);
-                    }
-                    commentsBuilder.CopyToAndReturn(commentsSpan);
                 }
 
                 if (!parser.ReadEnd())
@@ -191,7 +168,7 @@ public partial class TomlDocument
         }
 
         LineNumber = parser.LineNumber;
-        if (exceptions?.Count > 0)
+        if (exceptions is not null)
         {
             throw new CsTomlSerializeException(
                 "Exceptions were thrown while parsing TOML. See the 'ParseExceptions' property for details about any errors.",
