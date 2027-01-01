@@ -191,7 +191,13 @@ public class Utf8HelperTest
     [Arguments("EDA080")]
     public void ToUtf16_InvalidUtf8_Throws(string hex)
     {
-        Should.Throw<CsTomlException>(() => Utf8Helper.ToUtf16(Convert.FromHexString(hex)));
+        var bytes = Convert.FromHexString(hex);
+        var longBytes = new byte[1024 + bytes.Length];
+        longBytes.AsSpan(0, 1024).Fill((byte)'a');
+        bytes.CopyTo(longBytes, 1024);
+
+        var message = Should.Throw<CsTomlException>(() => Utf8Helper.ToUtf16(bytes)).Message;
+        Should.Throw<CsTomlException>(() => Utf8Helper.ToUtf16(longBytes)).Message.ShouldBe(message);
     }
 
     [Test]
