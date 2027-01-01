@@ -379,6 +379,71 @@ public class ReaderEdgeCaseTest
     }
 
     [Test]
+    public void LiteralString_ControlCharacter_Throws()
+    {
+        for (var ch = 0; ch <= 0x7F; ch++)
+        {
+            if (ch is 0x09 or (>= 0x20 and < 0x7F))
+            {
+                continue;
+            }
+
+            byte[] toml = [.. "x = 'a"u8, (byte)ch, .. "b'\n"u8];
+            Should.Throw<CsTomlSerializeException>(() => CsTomlSerializer.Deserialize<TomlDocument>(toml.AsSpan()), $"0x{ch:X2}");
+        }
+    }
+
+    [Test]
+    [Arguments("x = \"@\"\n")]
+    [Arguments("x = \"\"\"@\"\"\"\n")]
+    [Arguments("x = '@'\n")]
+    [Arguments("x = '''@'''\n")]
+    [Arguments("# @\n")]
+    [Arguments("\"@\" = 1\n")]
+    [Arguments("'@' = 1\n")]
+    public void InvalidUtf8_SameErrorAtAnySplit(string template)
+    {
+        var toml = Encoding.UTF8.GetBytes(template);
+        toml[Array.IndexOf(toml, (byte)'@')] = 0xFF;
+
+        var expected = Should.Throw<CsTomlSerializeException>(() => CsTomlSerializer.Deserialize<TomlDocument>(toml.AsSpan()))
+            .ParseExceptions!.ShouldHaveSingleItem();
+        expected.LineNumber.ShouldBe(1L);
+        expected.InnerException!.Message.ShouldBe("This byte array contains invalid Unicode code points.");
+
+        for (var i = 1; i < toml.Length; i++)
+        {
+            var sequence = CreateSequence(toml[..i], toml[i..]);
+            var actual = Should.Throw<CsTomlSerializeException>(() => CsTomlSerializer.Deserialize<TomlDocument>(sequence))
+                .ParseExceptions!.ShouldHaveSingleItem($"split at {i}");
+
+            actual.LineNumber.ShouldBe(expected.LineNumber, $"split at {i}");
+            actual.InnerException!.Message.ShouldBe(expected.InnerException!.Message, $"split at {i}");
+        }
+    }
+
+    [Test]
+    public void MultiLineBasicString_LineEndingBackslashInsideCharacter_Throws()
+    {
+        var bytes = "😀"u8.ToArray();
+        byte[] toml = [.. "x = \"\"\""u8, .. bytes[..3], .. "\\\n \t"u8, .. bytes[3..], .. "\"\"\"\n"u8];
+
+        var expected = Should.Throw<CsTomlSerializeException>(() => CsTomlSerializer.Deserialize<TomlDocument>(toml.AsSpan()))
+            .ParseExceptions!.Select(x => (x.LineNumber, x.InnerException!.Message)).ToArray();
+        expected.ShouldBe([(2L, "This byte array contains invalid Unicode code points.")]);
+
+        for (var i = 1; i < toml.Length; i++)
+        {
+            var sequence = CreateSequence(toml[..i], toml[i..]);
+            Should.Throw<CsTomlSerializeException>(() => CsTomlSerializer.Deserialize<TomlDocument>(sequence))
+                .ParseExceptions!.Select(x => (x.LineNumber, x.InnerException!.Message)).ShouldBe(expected, $"split at {i}");
+        }
+
+        byte[] valid = [.. "x = \"\"\""u8, .. bytes, .. "\\\n"u8, .. bytes, .. "\"\"\"\n"u8];
+        CsTomlSerializer.Deserialize<TomlDocument>(valid).RootNode["x"u8].GetString().ShouldBe("😀😀");
+    }
+
+    [Test]
     public void LiteralStringKey_ValidUtf8()
     {
         Parse("'日本語' = 1\n", document => document.RootNode["日本語"].GetInt64().ShouldBe(1));

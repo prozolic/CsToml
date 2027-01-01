@@ -1,7 +1,9 @@
-﻿using CsToml.Utility;
+﻿using CsToml.Error;
+using CsToml.Utility;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using System.Text.Unicode;
 
 namespace CsToml.Values;
 
@@ -105,6 +107,9 @@ internal readonly struct BasicKeyParser : ITomlStringParser<TomlDottedKey>
 {
     public static TomlDottedKey Parse(ReadOnlySpan<byte> value, TomlTable? mirrorTable)
     {
+        if (!Utf8.IsValid(value))
+            ExceptionHelper.ThrowInvalidCodePoints();
+
         return mirrorTable.GetKey(value, TomlStringType.Basic);
     }
 }
@@ -113,6 +118,9 @@ internal readonly struct LiteralKeyParser : ITomlStringParser<TomlDottedKey>
 {
     public static TomlDottedKey Parse(ReadOnlySpan<byte> value, TomlTable? mirrorTable)
     {
+        if (!Utf8.IsValid(value))
+            ExceptionHelper.ThrowInvalidCodePoints();
+
         return mirrorTable.GetKey(value, TomlStringType.Literal);
     }
 }

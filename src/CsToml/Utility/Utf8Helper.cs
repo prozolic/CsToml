@@ -361,7 +361,7 @@ internal static class Utf8Helper
         if (status != OperationStatus.Done)
         {
             if (status == OperationStatus.InvalidData)
-                ExceptionHelper.ThrowInvalidByteIncluded();
+                ExceptionHelper.ThrowInvalidCodePoints();
             ExceptionHelper.ThrowBufferTooSmallFailed();
         }
 
@@ -391,7 +391,7 @@ internal static class Utf8Helper
             if (status != OperationStatus.Done)
             {
                 if (status == OperationStatus.InvalidData)
-                    ExceptionHelper.ThrowInvalidByteIncluded();
+                    ExceptionHelper.ThrowInvalidCodePoints();
                 ExceptionHelper.ThrowBufferTooSmallFailed();
             }
 

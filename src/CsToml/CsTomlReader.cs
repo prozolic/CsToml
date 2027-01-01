@@ -44,9 +44,6 @@ internal ref struct CsTomlReader
         if (TryGetCommentInCurrentSpan(out var comment))
         {
             Advance(comment.Length);
-            if (!Utf8.IsValid(comment))
-                ExceptionHelper.ThrowInvalidCodePoints();
-
             return TomlStringHelper.Parse<TomlUnquotedString>(comment);
         }
 
@@ -139,11 +136,6 @@ internal ref struct CsTomlReader
 
                 bufferWriter.Write(unreadSpan);
                 Advance(unreadSpan.Length);
-            }
-
-            if (!Utf8.IsValid(bufferWriter.WrittenSpan))
-            {
-                ExceptionHelper.ThrowInvalidCodePoints();
             }
 
             return TomlStringHelper.Parse<TomlUnquotedString>(bufferWriter.WrittenSpan);
@@ -969,9 +961,6 @@ internal ref struct CsTomlReader
             if (TomlCodes.IsDoubleQuoted(ch))
             {
                 var value = unreadSpan[..index];
-                if (!Utf8.IsValid(value))
-                    ExceptionHelper.ThrowInvalidCodePoints();
-
                 Advance(index + 1);
 
                 return TParser.Parse(value, mirrorTable);
@@ -1035,9 +1024,6 @@ internal ref struct CsTomlReader
 
             if (!closingQuotationMarks)
                 ExceptionHelper.ThrowBasicStringsIsNotClosedWithClosingQuotationMarks();
-
-            if (!Utf8.IsValid(bufferWriter.WrittenSpan))
-                ExceptionHelper.ThrowInvalidCodePoints();
 
             return TParser.Parse(bufferWriter.WrittenSpan, mirrorTable);
         }
@@ -1144,9 +1130,6 @@ internal ref struct CsTomlReader
 
         try
         {
-            if (!Utf8.IsValid(bufferWriter.WrittenSpan))
-                ExceptionHelper.ThrowInvalidCodePoints();
-
             return TomlStringHelper.Parse<TomlMultiLineBasicString>(bufferWriter.WrittenSpan);
         }
         finally
@@ -1181,6 +1164,10 @@ internal ref struct CsTomlReader
                     ExceptionHelper.ThrowInvalidEscapeSequence();
                 }
                 SkipWhiteSpaceAndNewLine();
+                if (TryPeek(out ch) && (ch & 0xC0) == 0x80)
+                {
+                    ExceptionHelper.ThrowInvalidCodePoints();
+                }
                 return;
             default:
                 ExceptionHelper.ThrowInvalidEscapeSequence();
@@ -1241,23 +1228,22 @@ internal ref struct CsTomlReader
         ArrayPoolBufferWriter<byte>? bufferWriter = default;
         while (this.Peek())
         {
-            for (var index = 0; index < unreadSpan.Length; index++)
+            var index = unreadSpan.IndexOfAny(TomlCodes.LiteralStringStopChars);
+            if (index >= 0)
             {
-                var ch = unreadSpan[index];
-                if (TomlCodes.IsEscape(ch))
+                var ch = unreadSpan.At(index);
+                if (!TomlCodes.IsSingleQuoted(ch))
                 {
                     ExceptionHelper.ThrowEscapeCharactersIncluded(ch);
                 }
-                else if (TomlCodes.IsSingleQuoted(ch))
-                {
-                    if (!fullSpan)
-                        bufferWriter!.Write(unreadSpan.Slice(0, index));
 
-                    Advance(index + 1);
-                    closingQuotationMarks = true;
-                    goto BREAK;
-                }
-                totalLength++;
+                if (!fullSpan)
+                    bufferWriter!.Write(unreadSpan.Slice(0, index));
+
+                totalLength = index;
+                Advance(index + 1);
+                closingQuotationMarks = true;
+                goto BREAK;
             }
             bufferWriter ??= RecycleArrayPoolBufferWriter<byte>.Rent();
             bufferWriter.Write(unreadSpan);
@@ -1273,19 +1259,11 @@ internal ref struct CsTomlReader
 
         if (fullSpan)
         {
-            // A key is stored as raw bytes and never decoded, so it has to be validated here.
-            var value = unreadSpan[..totalLength];
-            if (!Utf8.IsValid(value))
-                ExceptionHelper.ThrowInvalidCodePoints();
-
-            return TParser.Parse(value, mirrorTable);
+            return TParser.Parse(unreadSpan[..totalLength], mirrorTable);
         }
 
         try
         {
-            if (!Utf8.IsValid(bufferWriter!.WrittenSpan))
-                ExceptionHelper.ThrowInvalidCodePoints();
-
             return TParser.Parse(bufferWriter!.WrittenSpan, mirrorTable);
         }
         finally
@@ -1421,9 +1399,6 @@ internal ref struct CsTomlReader
         {
             var written = bufferWriter!.WrittenSpan;
             var written2 = written.Slice(0, written.Length - 2);
-            if (!Utf8.IsValid(written2))
-                ExceptionHelper.ThrowInvalidCodePoints();
-
             return TomlStringHelper.Parse<TomlMultiLineLiteralString>(written2);
         }
         finally
